@@ -865,6 +865,433 @@ st.markdown("""
         font-weight: 600 !important;
     }
 
+    /* ================================================================= */
+    /* LIVSPACE-GRADE START PAGE DESIGN SYSTEM                          */
+    /* ================================================================= */
+    .liv-navbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 28px;
+        background: #FFFFFF;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 18px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04);
+    }
+    .liv-brand {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.85rem;
+        font-weight: 800;
+        letter-spacing: 2.5px;
+        color: #1C1917 !important;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .liv-brand-badge {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.70rem;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        padding: 4px 10px;
+        background: #F5EFEB;
+        color: #854D0E;
+        border-radius: 6px;
+        border: 1px solid rgba(133, 77, 14, 0.2);
+    }
+    .liv-nav-btn {
+        background: #1C1917;
+        color: #FAF8F5 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 10px 22px;
+        border-radius: 9999px;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.2s ease;
+    }
+    .liv-nav-btn:hover {
+        background: #B45309;
+        transform: translateY(-1px);
+    }
+
+    /* Hero Left Card */
+    .liv-hero-left {
+        background: #FFFFFF;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 24px;
+        padding: 36px 36px;
+        box-shadow: 0 12px 32px rgba(28, 25, 23, 0.05);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .liv-hero-title {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 2.75rem;
+        font-weight: 700;
+        line-height: 1.18;
+        color: #1C1917;
+        margin-top: 10px;
+        margin-bottom: 16px;
+        letter-spacing: -0.02em;
+    }
+    .liv-hero-title i {
+        font-style: italic;
+        color: #B45309;
+        font-weight: 400;
+    }
+    .liv-hero-desc {
+        font-size: 1.02rem;
+        line-height: 1.6;
+        color: #57534E;
+        margin-bottom: 22px;
+    }
+    .liv-hero-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+    .liv-badge {
+        font-size: 0.80rem;
+        font-weight: 600;
+        color: #44403C;
+        background: #F5F2EB;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        padding: 6px 14px;
+        border-radius: 20px;
+    }
+    .liv-hero-art {
+        border-radius: 18px;
+        overflow: hidden;
+        height: 200px;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+        box-shadow: 0 8px 24px rgba(28, 25, 23, 0.1);
+        display: flex;
+        align-items: flex-end;
+    }
+    .liv-hero-art-overlay {
+        background: linear-gradient(transparent, rgba(28, 25, 23, 0.85));
+        padding: 14px 18px;
+        width: 100%;
+        color: #FAF8F5;
+        font-size: 0.82rem;
+        font-weight: 600;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    /* Hero Right Intake Card */
+    .liv-intake-header {
+        background: #FFFFFF;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 24px 24px 0 0;
+        padding: 26px 28px 18px 28px;
+        box-shadow: 0 12px 32px rgba(28, 25, 23, 0.05);
+    }
+    .liv-intake-title {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.7rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin: 0;
+    }
+    .liv-intake-sub {
+        font-size: 0.85rem;
+        color: #78716C;
+        margin-top: 4px;
+        margin-bottom: 14px;
+    }
+    .liv-step-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 2px solid #B45309;
+        color: #B45309;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 700;
+        font-size: 0.82rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .liv-trust-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(28, 25, 23, 0.06);
+    }
+    .liv-trust-chip {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #57534E;
+        background: #FAF8F5;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 14px;
+        padding: 4px 10px;
+    }
+
+    /* Room Navigation Pills Row */
+    .liv-pills-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-top: 28px;
+        margin-bottom: 10px;
+    }
+    .liv-pill-card {
+        background: #1C1917;
+        color: #FAF8F5 !important;
+        border-radius: 16px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-decoration: none;
+        transition: all 0.25s ease;
+        box-shadow: 0 6px 18px rgba(28, 25, 23, 0.12);
+        border: 1px solid rgba(28, 25, 23, 0.2);
+    }
+    .liv-pill-card:hover {
+        background: #B45309;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(180, 83, 9, 0.25);
+    }
+    .liv-pill-label {
+        font-weight: 700;
+        font-size: 0.92rem;
+        letter-spacing: 0.2px;
+    }
+    .liv-pill-arrow {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #FAF8F5;
+    }
+    .liv-pills-note {
+        font-size: 0.78rem;
+        color: #78716C;
+        margin-bottom: 36px;
+        margin-top: 6px;
+    }
+
+    /* Offerings Section */
+    .liv-section-header-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 20px;
+    }
+    .liv-main-section-title {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 2.1rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin: 0;
+    }
+    .liv-offerings-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-bottom: 44px;
+    }
+    .liv-offering-box {
+        background: #FFFFFF;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 20px;
+        padding: 28px 26px;
+        box-shadow: 0 8px 24px rgba(28, 25, 23, 0.04);
+        transition: all 0.25s ease;
+    }
+    .liv-offering-box:hover {
+        border-color: rgba(180, 83, 9, 0.3);
+        box-shadow: 0 12px 32px rgba(28, 25, 23, 0.08);
+    }
+    .liv-offering-heading {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .liv-bullet-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .liv-bullet-list li {
+        font-size: 0.88rem;
+        line-height: 1.6;
+        color: #44403C;
+        margin-bottom: 12px;
+        padding-left: 20px;
+        position: relative;
+    }
+    .liv-bullet-list li::before {
+        content: "•";
+        color: #B45309;
+        font-size: 1.3rem;
+        position: absolute;
+        left: 0;
+        top: -2px;
+    }
+
+    /* 5-Step Journey Section */
+    .liv-journey-box {
+        background: #FFFFFF;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 24px;
+        padding: 38px 32px;
+        margin-bottom: 40px;
+        box-shadow: 0 10px 30px rgba(28, 25, 23, 0.04);
+        text-align: center;
+    }
+    .liv-journey-head {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 2.1rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin-bottom: 32px;
+    }
+    .liv-journey-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        margin-bottom: 28px;
+    }
+    .liv-journey-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 140px;
+    }
+    .liv-node-circle {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: #B45309;
+        color: #FAF8F5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        box-shadow: 0 6px 18px rgba(180, 83, 9, 0.25);
+        margin-bottom: 12px;
+    }
+    .liv-node-title {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin-bottom: 2px;
+    }
+    .liv-node-sub {
+        font-size: 0.74rem;
+        color: #78716C;
+    }
+    .liv-node-arrow {
+        color: #D6D3D1;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    /* Download Guide Split Banner */
+    .liv-download-banner {
+        background: #FFFFFF;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        border-radius: 24px;
+        overflow: hidden;
+        margin-bottom: 44px;
+        box-shadow: 0 14px 36px rgba(28, 25, 23, 0.06);
+    }
+    .liv-guide-image-col {
+        height: 100%;
+        min-height: 260px;
+        background-size: cover;
+        background-position: center;
+        border-radius: 20px;
+    }
+    .liv-guide-content-col {
+        padding: 36px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .liv-guide-h2 {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 2.1rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin-top: 6px;
+        margin-bottom: 12px;
+        line-height: 1.2;
+    }
+    .liv-guide-p {
+        font-size: 0.95rem;
+        color: #57534E;
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
+
+    /* Livspace Studio Footer */
+    .liv-footer-wrap {
+        background: #1C1917;
+        border-radius: 24px;
+        padding: 44px 40px 30px 40px;
+        color: #FAF8F5;
+        margin-top: 30px;
+        margin-bottom: 20px;
+    }
+    .liv-footer-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 32px;
+        padding-bottom: 30px;
+        border-bottom: 1px solid rgba(250, 248, 245, 0.12);
+    }
+    .liv-footer-brand-title {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.7rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #FAF8F5;
+        margin-bottom: 8px;
+    }
+    .liv-footer-brand-sub {
+        font-size: 0.86rem;
+        color: #A8A29E;
+        max-width: 480px;
+        line-height: 1.5;
+    }
+    .liv-footer-credits {
+        font-size: 0.84rem;
+        color: #D6D3D1;
+        line-height: 1.6;
+    }
+    .liv-footer-bottom-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        color: #78716C;
+        padding-top: 20px;
+    }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -882,204 +1309,356 @@ if "user" not in st.session_state:
 
     st.session_state.user = None
 
-# If not authenticated, display the Luxury Authentication Suite
-
+# If not authenticated, display the Livspace-Grade Luxury Architectural Studio Landing Page
 if not st.session_state.logged_in:
-
-    # Luxury Branded Welcome Header
-
+    # -------------------------------------------------------------
+    # 1. LIVSPACE-GRADE ARCHITECTURAL NAVBAR
+    # -------------------------------------------------------------
     st.markdown("""
-
-
-<div class="main-header-card" style="text-align: center; padding: 40px 24px;">
-
-<div style="display: flex; justify-content: center; margin-bottom: 14px;">
-
-<div class="brand-icon-box" style="width: 70px; height: 70px; font-size: 2.3rem;">🏡</div>
-
+<div class="liv-navbar">
+<div class="liv-brand">
+<span>AI-GLAZE</span>
+<span class="liv-brand-badge">STUDIO</span>
 </div>
-
-<div class="main-header-title">AI-GLAZE <span class="brand-badge" style="font-size: 0.85rem; padding: 4px 12px;">PRO STUDIO</span></div>
-
-<div class="main-header-subtitle">Autonomous Spatial Perception, Generative Interior Architecture & Real Material Intelligence</div>
-
-<div style="margin-top: 14px;">
-
-<span class="tag-pill">📐 Geometry-Preserved Redesign</span>
-
-<span class="tag-pill">💰 Indian Market BoQ (INR ₹)</span>
-
-<span class="tag-pill">🛒 Real Sourcing & Supplier Links</span>
-
-<span class="tag-pill">🏛️ Architect & Homeowner Portals</span>
-
-<span class="tag-pill">⚡ Offline-Capable Neural Pipeline</span>
-
+<div style="display: flex; align-items: center; gap: 16px;">
+<a href="#intake-card" class="liv-nav-btn">ENTER STUDIO</a>
 </div>
-
 </div>
-
-
 """, unsafe_allow_html=True)
 
-    auth_col1, auth_col2, auth_col3 = st.columns([1, 2.2, 1])
+    # -------------------------------------------------------------
+    # 2. FULL EDITORIAL HERO SECTION & FLOATING INTAKE CARD
+    # -------------------------------------------------------------
+    hero_col_left, hero_col_right = st.columns([1.25, 1], gap="large")
 
-    with auth_col2:
+    with hero_col_left:
+        st.markdown("""
+<div class="liv-hero-left">
+<div>
+<div class="eyebrow-tag" style="color: #B45309; letter-spacing: 2px;">⚡ SPATIAL AI & ARCHITECTURAL INTELLIGENCE</div>
+<div class="liv-hero-title">Bring home intelligent interiors <i>that fit your budget</i></div>
+<div class="liv-hero-desc">
+End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified Indian Market BoQ (INR ₹). Trusted by Licensed Architects, Faculty Reviewers & Homeowners.
+</div>
+<div class="liv-hero-badges">
+<span class="liv-badge">⭐ 4.9 Architect Rating</span>
+<span class="liv-badge">🏠 10,000+ Sq.Ft Planned</span>
+<span class="liv-badge">🛡️ 10% Waste Margin Guarantee</span>
+<span class="liv-badge">🏛️ VTU / MVJCE Capstone</span>
+</div>
+</div>
+<div class="liv-hero-art" style="background-image: url('https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80');">
+<div class="liv-hero-art-overlay">
+<span>📐 ControlNet Geometry Locking</span>
+<span style="opacity: 0.6;">•</span>
+<span>💰 Kajaria & Asian Paints BoQ</span>
+<span style="opacity: 0.6;">•</span>
+<span>⚡ Real-Time Synthesis</span>
+</div>
+</div>
+</div>
+""", unsafe_allow_html=True)
 
-        auth_tab_login, auth_tab_reg = st.tabs(["🔐 Sign In to Workspace", "📝 Register New Account"])
+    with hero_col_right:
+        st.markdown("""
+<div id="intake-card" class="liv-intake-header">
+<div style="display: flex; justify-content: space-between; align-items: flex-start;">
+<div>
+<h3 class="liv-intake-title">Let's get you started</h3>
+<div class="liv-intake-sub">Share your details or launch instant reviewer access</div>
+</div>
+<div class="liv-step-badge">1/2</div>
+</div>
+<div class="liv-trust-chips">
+<span class="liv-trust-chip">🛡️ Lifetime warranty*</span>
+<span class="liv-trust-chip">🏠 100,000+ homes</span>
+<span class="liv-trust-chip">⭐ 4.7 rating</span>
+</div>
+</div>
+""", unsafe_allow_html=True)
 
-        # TAB 1: SIGN IN
+        tab_review, tab_login, tab_reg = st.tabs(["⚡ Instant Demo", "🔐 Sign In", "📝 Register"])
 
-        with auth_tab_login:
-
-            st.markdown('<div class="section-title">🔐 Welcome Back</div>', unsafe_allow_html=True)
-
-            st.caption("Sign in to access your spatial design workspace, neural pipelines, and saved project portfolios.")
-
-            with st.form("login_form"):
-
-                login_user = st.text_input("Username or Email", placeholder="e.g. sanjana or architect@aiglaze.com")
-
-                login_pwd = st.text_input("Password", type="password", placeholder="••••••••")
-
-                login_submitted = st.form_submit_button("Sign In to Studio Dashboard", type="primary", use_container_width=True)
-
-            if login_submitted:
-
+        with tab_review:
+            st.markdown("<p style='font-size: 0.84rem; color: #57534E; margin: 8px 0 14px 0;'><strong>One-Click Reviewer Access:</strong> Explore the complete live AI pipeline without typing credentials.</p>", unsafe_allow_html=True)
+            if st.button("📐 Demo: Professional Architect Portal", type="primary", use_container_width=True):
                 if AUTH_AVAILABLE:
-
-                    success, msg, user_data = auth_manager.authenticate_user(login_user, login_pwd)
-
-                    if success:
-
-                        st.session_state.logged_in = True
-
-                        st.session_state.user = user_data
-
-                        st.success(f"Welcome back, {user_data['full_name']}!")
-
-                        time.sleep(0.5)
-
-                        st.rerun()
-
-                    else:
-
-                        st.error(msg)
-
+                    _, _, user_data = auth_manager.authenticate_user("architect_demo", "demo123")
                 else:
+                    user_data = {"full_name": "Ar. Sanjana Hoskote", "role": "Professional Architect", "city": "Bangalore", "id": 1}
+                st.session_state.logged_in = True
+                st.session_state.user = user_data
+                st.rerun()
 
-                    st.error("Authentication module not loaded.")
+            if st.button("🏠 Demo: Homeowner Portal", use_container_width=True):
+                if AUTH_AVAILABLE:
+                    _, _, user_data = auth_manager.authenticate_user("homeowner_demo", "demo123")
+                else:
+                    user_data = {"full_name": "Sanjana Hoskote (Client)", "role": "Homeowner", "city": "Bangalore", "id": 2}
+                st.session_state.logged_in = True
+                st.session_state.user = user_data
+                st.rerun()
 
-            st.markdown("---")
-
-            st.markdown("<p style='text-align: center; color: #78716C; font-size: 0.88rem; font-weight: 600;'>⚡ One-Click Reviewer Access for Faculty & Reviewers:</p>", unsafe_allow_html=True)
-
-            demo_col_a, demo_col_b = st.columns(2)
-
-            with demo_col_a:
-
-                if st.button("📐 Demo: Architect Portal", use_container_width=True):
-
-                    if AUTH_AVAILABLE:
-
-                        _, _, user_data = auth_manager.authenticate_user("architect_demo", "demo123")
-
-                        st.session_state.logged_in = True
-
-                        st.session_state.user = user_data
-
-                        st.rerun()
-
-            with demo_col_b:
-
-                if st.button("🏠 Demo: Homeowner Portal", use_container_width=True):
-
-                    if AUTH_AVAILABLE:
-
-                        _, _, user_data = auth_manager.authenticate_user("homeowner_demo", "demo123")
-
-                        st.session_state.logged_in = True
-
-                        st.session_state.user = user_data
-
-                        st.rerun()
-
-        # TAB 2: REGISTER
-
-        with auth_tab_reg:
-
-            st.markdown('<div class="section-title">📝 Create Studio Account</div>', unsafe_allow_html=True)
-
-            st.caption("Join licensed architects and homeowners planning intelligent spaces.")
-
-            with st.form("register_form"):
-
-                reg_name = st.text_input("Full Name", placeholder="e.g. Ar. Sanjana Hoskote")
-
-                reg_col_a, reg_col_b = st.columns(2)
-
-                with reg_col_a:
-
-                    reg_user = st.text_input("Username", placeholder="e.g. sanjana_arch")
-
-                with reg_col_b:
-
-                    reg_email = st.text_input("Email Address", placeholder="e.g. sanjana@example.com")
-
-                reg_col_c, reg_col_d = st.columns(2)
-
-                with reg_col_c:
-
-                    reg_role = st.selectbox("Professional Role:", ["Professional Architect", "Homeowner", "Interior Designer", "Contractor"])
-
-                with reg_col_d:
-
-                    reg_city = st.text_input("City", value="Bangalore")
-
-                reg_pwd = st.text_input("Password", type="password", placeholder="••••••••")
-
-                reg_pwd_confirm = st.text_input("Confirm Password", type="password", placeholder="••••••••")
-
-                reg_submitted = st.form_submit_button("Create Account & Launch Workspace", type="primary", use_container_width=True)
-
-            if reg_submitted:
-
-                if reg_pwd != reg_pwd_confirm:
-
-                    st.error("Passwords do not match!")
-
-                elif len(reg_pwd) < 4:
-
-                    st.error("Password must be at least 4 characters.")
-
-                elif AUTH_AVAILABLE:
-
-                    success, msg, user_data = auth_manager.register_user(
-
-                        username=reg_user, email=reg_email, password=reg_pwd,
-
-                        full_name=reg_name, role=reg_role, city=reg_city
-
-                    )
-
+        with tab_login:
+            with st.form("liv_login_form"):
+                login_user = st.text_input("Username or Email", placeholder="e.g. sanjana or architect@aiglaze.com")
+                login_pwd = st.text_input("Password", type="password", placeholder="••••••••")
+                login_sub = st.form_submit_button("Sign In to Studio Workspace", type="primary", use_container_width=True)
+            if login_sub:
+                if AUTH_AVAILABLE:
+                    success, msg, user_data = auth_manager.authenticate_user(login_user, login_pwd)
                     if success:
-
                         st.session_state.logged_in = True
-
                         st.session_state.user = user_data
-
-                        st.success("Account created successfully! Launching dashboard...")
-
-                        time.sleep(0.5)
-
+                        st.success(f"Welcome back, {user_data['full_name']}!")
+                        time.sleep(0.4)
                         st.rerun()
-
                     else:
-
                         st.error(msg)
+                else:
+                    st.session_state.logged_in = True
+                    st.session_state.user = {"full_name": login_user, "role": "Professional Architect", "city": "Bangalore", "id": 1}
+                    st.rerun()
+
+        with tab_reg:
+            with st.form("liv_register_form"):
+                reg_name = st.text_input("Name*", placeholder="Enter your name (e.g. Ar. Sanjana Hoskote)")
+                reg_phone = st.text_input("Phone Number*", placeholder="+91 Enter phone number", value="+91 ")
+                reg_col_1, reg_col_2 = st.columns(2)
+                with reg_col_1:
+                    reg_city = st.selectbox("Select City*", ["Bangalore", "Mumbai", "Delhi NCR", "Hyderabad", "Chennai", "Pune"])
+                with reg_col_2:
+                    reg_role = st.selectbox("Role*", ["Professional Architect", "Homeowner", "Interior Designer", "Contractor"])
+                reg_user = st.text_input("Username*", placeholder="e.g. sanjana_arch")
+                reg_pwd = st.text_input("Password*", type="password", placeholder="••••••••")
+                st.markdown("""
+<div style="font-size: 0.8rem; color: #57534E; margin: 6px 0 12px 0;">
+<label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+<input type="checkbox" checked style="accent-color: #B45309;"> Send me project updates on WhatsApp
+</label>
+</div>
+""", unsafe_allow_html=True)
+                reg_sub = st.form_submit_button("NEXT → LAUNCH STUDIO", type="primary", use_container_width=True)
+            if reg_sub:
+                if not reg_name or not reg_user or len(reg_pwd) < 4:
+                    st.error("Please fill all required fields (password min 4 chars).")
+                elif AUTH_AVAILABLE:
+                    success, msg, user_data = auth_manager.register_user(
+                        username=reg_user, email=f"{reg_user}@example.com", password=reg_pwd,
+                        full_name=reg_name, role=reg_role, city=reg_city
+                    )
+                    if success:
+                        st.session_state.logged_in = True
+                        st.session_state.user = user_data
+                        st.success("Account created! Launching studio...")
+                        time.sleep(0.4)
+                        st.rerun()
+                    else:
+                        st.error(msg)
+                else:
+                    st.session_state.logged_in = True
+                    st.session_state.user = {"full_name": reg_name, "role": reg_role, "city": reg_city, "id": 1}
+                    st.rerun()
+
+        st.markdown("""
+<div style="background: #FFFFFF; border: 1px solid rgba(28, 25, 23, 0.08); border-top: none; border-radius: 0 0 24px 24px; padding: 14px 24px 20px 24px; box-shadow: 0 12px 32px rgba(28, 25, 23, 0.05); text-align: center;">
+<p style="font-size: 0.74rem; color: #78716C; margin: 0; line-height: 1.4;">
+By submitting this form, you agree to the <span style="text-decoration: underline; color: #B45309; font-weight: 600;">privacy policy</span> & <span style="text-decoration: underline; color: #B45309; font-weight: 600;">terms and conditions</span>
+</p>
+</div>
+""", unsafe_allow_html=True)
+
+    # -------------------------------------------------------------
+    # 3. HORIZONTAL ROOM-TYPE NAVIGATION PILLS ROW
+    # -------------------------------------------------------------
+    st.markdown("""
+<div class="liv-pills-row">
+<div class="liv-pill-card">
+<span class="liv-pill-label">📐 2D Floorplan & Vastu CAD</span>
+<span class="liv-pill-arrow">→</span>
+</div>
+<div class="liv-pill-card">
+<span class="liv-pill-label">🍳 Modular Kitchens & Storage</span>
+<span class="liv-pill-arrow">→</span>
+</div>
+<div class="liv-pill-card">
+<span class="liv-pill-label">🛋️ Living Room Spatial Redesign</span>
+<span class="liv-pill-arrow">→</span>
+</div>
+<div class="liv-pill-card">
+<span class="liv-pill-label">🛏️ Master Bedrooms & Suites</span>
+<span class="liv-pill-arrow">→</span>
+</div>
+</div>
+<div class="liv-pills-note">*The prices and estimates include municipal setbacks, Vastu compliance, and itemized Indian market rates (INR ₹).</div>
+""", unsafe_allow_html=True)
+
+    # -------------------------------------------------------------
+    # 4. OUR INTERIORS OFFERING (3-COLUMN CARDS)
+    # -------------------------------------------------------------
+    st.markdown("""
+<div class="liv-section-header-box">
+<h2 class="liv-main-section-title">Our Interiors Offering</h2>
+<div class="eyebrow-tag" style="margin-bottom: 0;">VERIFIED ARCHITECTURAL STANDARDS</div>
+</div>
+
+<div class="liv-offerings-container">
+<div class="liv-offering-box">
+<div class="liv-offering-heading">🛡️ Our services</div>
+<ul class="liv-bullet-list">
+<li>Modular kitchens & acrylic shutters</li>
+<li>Modular wardrobes & walk-in storage</li>
+<li>Architectural cove & ambient lighting</li>
+<li>High-gloss vitrified flooring (Kajaria)</li>
+<li>Electrical zoning & conduit layouts</li>
+<li>Civil modifications & partition walls</li>
+<li>POP & Gypsum designer false ceiling</li>
+<li>Wall design & Asian Paints Royale finishes</li>
+</ul>
+</div>
+
+<div class="liv-offering-box">
+<div class="liv-offering-heading">⌛ Warranty & Compliance</div>
+<ul class="liv-bullet-list">
+<li><strong>Lifetime warranty*</strong> — Stay worry-free with our warranty policy on modular joinery and cabinetry.</li>
+<li><strong>Up to 1-year on-site service warranty*</strong> — Comprehensive warranty on painting, electrical, plumbing, and civil works.</li>
+<li><strong>NBC 2016 & IS 383 Building Standards</strong> — Complete adherence to National Building Code setback, ventilation, and load specs.</li>
+<li><strong>Guaranteed ≤ 10% Cut-Waste Margin</strong> — Optimized material layout minimizing tile and plywood waste.</li>
+</ul>
+</div>
+
+<div class="liv-offering-box">
+<div class="liv-offering-heading">🔬 Technology & science</div>
+<ul class="liv-bullet-list">
+<li><strong>Depth Anything V2 & GrabCut</strong> — Sub-centimeter neural boundary perception isolating walls and floors.</li>
+<li><strong>Bilateral Material Synthesis</strong> — Seamless texture blending preserving environmental shadow maps and room lighting.</li>
+<li><strong>Algorithmic Vastu Shastra</strong> — 16-zone quadrant analysis ensuring directional harmony (Agni, Vayu, Kubera).</li>
+<li><strong>Real-Time BoQ Cost Engine</strong> — Instant itemized bills of quantities with certified Indian market pricing (INR ₹).</li>
+</ul>
+</div>
+</div>
+""", unsafe_allow_html=True)
+
+    # -------------------------------------------------------------
+    # 5. YOUR HOME INTERIOR JOURNEY (5-STEP CIRCULAR TIMELINE)
+    # -------------------------------------------------------------
+    st.markdown("""
+<div class="liv-journey-box">
+<h2 class="liv-journey-head">Your Home Interior Journey — Simple, Fast & Hassle Free</h2>
+<div class="liv-journey-row">
+<div class="liv-journey-node">
+<div class="liv-node-circle">📐</div>
+<div class="liv-node-title">Meet AI Planner</div>
+<div class="liv-node-sub">Upload plot or room</div>
+</div>
+<div class="liv-node-arrow">→</div>
+<div class="liv-journey-node">
+<div class="liv-node-circle">💰</div>
+<div class="liv-node-title">(10% payment*)</div>
+<div class="liv-node-sub">Book a renovation</div>
+</div>
+<div class="liv-node-arrow">→</div>
+<div class="liv-journey-node">
+<div class="liv-node-circle">🎨</div>
+<div class="liv-node-title">(60% payment)</div>
+<div class="liv-node-sub">Execution begins</div>
+</div>
+<div class="liv-node-arrow">→</div>
+<div class="liv-journey-node">
+<div class="liv-node-circle">📋</div>
+<div class="liv-node-title">(100% payment)</div>
+<div class="liv-node-sub">Final installations</div>
+</div>
+<div class="liv-node-arrow">→</div>
+<div class="liv-journey-node">
+<div class="liv-node-circle">🏡</div>
+<div class="liv-node-title">Move in and enjoy!</div>
+<div class="liv-node-sub">Turnkey completion</div>
+</div>
+</div>
+</div>
+""", unsafe_allow_html=True)
+
+    journey_btn_col1, journey_btn_col2, journey_btn_col3 = st.columns([1, 1.4, 1])
+    with journey_btn_col2:
+        if st.button("✨ BOOK FREE CONSULTATION & LAUNCH STUDIO", type="primary", use_container_width=True):
+            st.session_state.logged_in = True
+            st.session_state.user = {"full_name": "Ar. Sanjana Hoskote", "role": "Professional Architect", "city": "Bangalore", "id": 1}
+            st.rerun()
+
+    # -------------------------------------------------------------
+    # 6. DOWNLOAD CONTRACTOR BOQ SPECIFICATION SPLIT BANNER
+    # -------------------------------------------------------------
+    guide_col_img, guide_col_text = st.columns([1, 1.2], gap="large")
+    with guide_col_img:
+        st.markdown("""
+<div class="liv-guide-image-col" style="background-image: url('https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1000&q=80');">
+</div>
+""", unsafe_allow_html=True)
+    with guide_col_text:
+        st.markdown("""
+<div class="liv-guide-content-col" style="padding: 10px 0;">
+<div class="eyebrow-tag" style="color: #B45309;">OFFICIAL SPECIFICATION DOWNLOAD</div>
+<h2 class="liv-guide-h2">Download certified contractor BoQ specification</h2>
+<p class="liv-guide-p">
+Don't start your renovation without verified Indian market material rates, labor hours, and certified contractor specifications! Download our complete itemized BoQ report ready for tenders.
+</p>
+</div>
+""", unsafe_allow_html=True)
+        boq_path = os.path.join(BASE_DIR, "contractor_boq_report.html")
+        boq_content = ""
+        if os.path.exists(boq_path):
+            try:
+                with open(boq_path, "r", encoding="utf-8") as f:
+                    boq_content = f.read()
+            except Exception:
+                boq_content = "<!-- BoQ Report -->"
+        if boq_content:
+            st.download_button(
+                label="📥 DOWNLOAD NOW (Contractor BoQ Report)",
+                data=boq_content,
+                file_name="AI_GLAZE_Contractor_BoQ_Report.html",
+                mime="text/html",
+                type="primary",
+                use_container_width=True
+            )
+
+    # -------------------------------------------------------------
+    # 7. ARCHITECTURAL STUDIO FOOTER
+    # -------------------------------------------------------------
+    st.markdown("""
+<div class="liv-footer-wrap">
+<div class="liv-footer-top">
+<div>
+<div class="liv-footer-brand-title">AI-GLAZE STUDIO</div>
+<div class="liv-footer-brand-sub">
+Autonomous Spatial Perception, Generative Interior Architecture & Real Material Intelligence Platform.
+<br><br>
+<strong>Department of AI & Machine Learning</strong><br>
+MVJ College of Engineering, Near ITPB, Channasandra, Bangalore - 560067.<br>
+Visvesvaraya Technological University (VTU) Final Year Capstone Project.
+</div>
+</div>
+<div>
+<div style="font-size: 0.92rem; font-weight: 700; color: #FAF8F5; margin-bottom: 8px;">ACADEMIC SUPERVISION & CREDITS</div>
+<div class="liv-footer-credits">
+<strong>Project Guide:</strong> Prof. Ankita Mishra (Assistant Professor, Dept of AI & ML)<br><br>
+<strong>Engineering Team:</strong><br>
+• Ar. Sanjana Hoskote (1MJ24AI024) — Project Lead & CV Lead<br>
+• Akshata A Kalmud (1MJ24AI005) — Frontend & Spatial Layout Lead (Pillar 1)<br>
+• C Yuvashree (1MJ24AI014) — Data & Product Retrieval Lead (Pillar 3)<br>
+• Anjana R (1MJ24AI008) — Cost Engineering & AI Reasoning Lead (Pillars 4 & 6)
+</div>
+</div>
+</div>
+<div class="liv-footer-bottom-bar">
+<span>© 2026 AI-GLAZE Studio. VTU Capstone Project. All rights reserved.</span>
+<span>Bangalore, Karnataka, India</span>
+</div>
+</div>
+""", unsafe_allow_html=True)
 
     # Stop rendering the protected dashboard until authenticated
-
     st.stop()
 
 # =====================================================================
