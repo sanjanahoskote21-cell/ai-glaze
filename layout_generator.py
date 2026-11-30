@@ -461,8 +461,16 @@ def render_cad_blueprint(
     layout_data: Dict[str, Any],
     theme: str = "Blueprint Navy",
     output_path: str = "generated_floorplan.png",
-    dpi: int = 180
+    dpi: int = 180,
+    style_theme: Optional[str] = None,
+    **kwargs
 ) -> str:
+    # Support both theme and style_theme parameters gracefully
+    active_theme = style_theme if style_theme is not None else theme
+    if active_theme in ["blueprint", "Blueprint Navy", "dark", "Dark Tech"]:
+        theme = "Blueprint Navy"
+    else:
+        theme = "Architectural White Paper" 
     """
     Renders an architectural 2D blueprint using Matplotlib:
     - Double architectural walls

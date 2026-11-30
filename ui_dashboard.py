@@ -525,43 +525,34 @@ st.markdown("""
         box-shadow: 0 4px 10px rgba(28, 25, 23, 0.2);
     }
 
-    /* Primary CTA Buttons (Warm Charcoal & Terracotta Hover) */
-    div.stButton > button[kind="primary"], div.stButton > button[data-testid="baseButton-primary"] {
-        background: #1C1917 !important;
-        color: #FAF8F5 !important;
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-weight: 600 !important;
-        font-size: 0.95rem !important;
-        letter-spacing: 0.3px !important;
-        border: 1px solid #1C1917 !important;
-        border-radius: 9999px !important;
-        padding: 12px 28px !important;
-        box-shadow: 0 6px 18px rgba(28, 25, 23, 0.15) !important;
-        transition: all 0.25s ease !important;
-    }
-    div.stButton > button[kind="primary"]:hover, div.stButton > button[data-testid="baseButton-primary"]:hover {
-        background: #B45309 !important;
-        border-color: #B45309 !important;
+    
+    /* Primary & Secondary Buttons - Crisp White Text & Vibrant Background */
+    div.stButton > button, div.stButton > button[kind="primary"], div.stButton > button[data-testid="baseButton-primary"] {
+        background: #C2410C !important;
         color: #FFFFFF !important;
-        transform: translateY(-2px) !important;
-        box-shadow: 0 10px 24px rgba(180, 83, 9, 0.25) !important;
-    }
-
-    /* Secondary Buttons */
-    div.stButton > button[kind="secondary"], div.stButton > button[data-testid="baseButton-secondary"] {
-        background: #FFFFFF !important;
-        color: #1C1917 !important;
-        border: 1px solid rgba(28, 25, 23, 0.15) !important;
-        border-radius: 9999px !important;
-        font-weight: 600 !important;
-        padding: 10px 22px !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 700 !important;
+        font-size: 0.96rem !important;
+        border: none !important;
+        border-radius: 12px !important;
+        padding: 10px 24px !important;
+        box-shadow: 0 4px 14px rgba(194, 65, 12, 0.3) !important;
         transition: all 0.2s ease !important;
     }
-    div.stButton > button[kind="secondary"]:hover, div.stButton > button[data-testid="baseButton-secondary"]:hover {
-        background: #F5F2EB !important;
-        border-color: rgba(28, 25, 23, 0.3) !important;
-        color: #1C1917 !important;
+    div.stButton > button *, div.stButton > button span, div.stButton > button p {
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }
+    div.stButton > button:hover, div.stButton > button[kind="primary"]:hover {
+        background: #EA580C !important;
+        color: #FFFFFF !important;
         transform: translateY(-1px) !important;
+        box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4) !important;
+    }
+    div.stButton > button[kind="secondary"] {
+        background: #334155 !important;
+        color: #FFFFFF !important;
+        border: 1px solid #475569 !important;
     }
 
     /* Streamlit Forms */
@@ -2092,10 +2083,9 @@ with tab_floorplan:
             selected_theme = theme_map[theme_choice]
 
             st.markdown("**Add-on Spaces:**")
-            col_add1, col_add2, col_add3 = st.columns(3)
-            has_pooja = col_add1.checkbox("Pooja Room (NE)", value=True, help="Vastu Ishanya quadrant holy room")
-            has_parking = col_add2.checkbox("Car Parking", value=True, help="Front portico / vehicle bay")
-            has_balcony = col_add3.checkbox("Balcony", value=True, help="Verandah / sitout area")
+            has_pooja = st.checkbox("🛕 Pooja Room (Northeast Vastu - Divine Energy)", value=True, help="Vastu Ishanya quadrant holy room")
+            has_parking = st.checkbox("🚗 Covered Car Parking / Portico", value=True, help="Front portico / vehicle bay")
+            has_balcony = st.checkbox("🌿 Balcony / Verandah Sitout", value=True, help="Verandah / sitout area")
 
             with st.expander("🏛️ Municipal Setback Parameters (BBMP / NBC Standards)", expanded=False):
                 st.caption("Standard Indian building bylaws automatically applied to calculate net buildable plinth envelope.")
@@ -2120,7 +2110,7 @@ with tab_floorplan:
                             has_balcony=has_balcony
                         )
                         blueprint_out = resolve_path("floorplan_output.png")
-                        layout_generator.render_cad_blueprint(fp_result, output_path=blueprint_out, style_theme=selected_theme)
+                        layout_generator.render_cad_blueprint(fp_result, output_path=blueprint_out, theme=selected_theme)
                         
                         st.session_state.floorplan_data = fp_result
                         st.session_state.floorplan_image_path = blueprint_out
