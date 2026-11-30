@@ -440,12 +440,16 @@ def plan_room_layout(
 
     return {
         "setbacks_data": sb_data,
+        "plot_width": plot_width,
+        "plot_length": plot_length,
+        "road_facing": road_facing,
         "typology": typology,
         "num_bedrooms": num_bedrooms,
         "num_bathrooms": num_bathrooms,
         "rooms": rooms,
         "carpet_area_sqft": carpet_area,
         "built_up_area_sqft": built_up_area,
+        "buildable_area_sqft": built_up_area,
         "plot_area_sqft": sb_data["plot_area_sqft"],
         "ground_coverage_pct": ground_coverage_pct,
         "vastu_score": vastu_score,
