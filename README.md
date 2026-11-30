@@ -134,7 +134,7 @@ AI-GLAZE uses Google's SigLIP vision transformer to identify visually similar pr
 | Vector Storage | SQLite |
 | Similarity Method | Cosine Similarity |
 | Fallback Storage | NumPy NPZ and JSON |
-| Image Processing | Pillow |
+| Image Processing | Pillow (PIL) |
 
 ### Features
 
@@ -163,6 +163,8 @@ AI-GLAZE/
 │   ├── main.py
 │   └── ui.html
 │
+├── catalog_manager.py
+│
 ├── catalog_manager/
 │   ├── __init__.py
 │   ├── catalog_manager.py
@@ -183,6 +185,7 @@ AI-GLAZE/
 │       └── catalog_metadata.json
 │
 ├── real_room.jpeg
+├── users.db
 ├── proposed_system_updated.png
 ├── requirements.txt
 ├── .gitignore
@@ -299,14 +302,17 @@ This generates the updated product vector database and metadata.
 | Category | Technology |
 |---|---|
 | Programming Language | Python |
-| Frontend | Streamlit, HTML, CSS, JavaScript |
+| Frontend | Streamlit, HTML5, CSS3, JavaScript |
 | Backend | FastAPI |
 | API Server | Uvicorn |
 | Computer Vision | OpenCV |
-| Object Detection | YOLOv8 |
+| Object Detection | YOLOv8n |
 | Vision Transformer | Google SigLIP |
+| Model | google/siglip-base-patch16-224 |
+| Embedding Dimension | 768 |
 | Database | SQLite |
-| Image Processing | Pillow |
+| Vector Search | Cosine Similarity |
+| Image Processing | Pillow (PIL), Lanczos |
 | Numerical Computing | NumPy |
 | Data Processing | Pandas |
 
