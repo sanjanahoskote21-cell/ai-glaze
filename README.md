@@ -122,5 +122,48 @@ ai-glaze/
 
 ---
 
-## 📜 Academic Affiliation
-Developed as a Major Capstone Project at **MVJ College of Engineering, Bangalore**, affiliated to **Visvesvaraya Technological University (VTU)**, Belagavi, Karnataka.
+## 🚀 Quick Start Guide
+
+### 1. Launch the Visual Search Studio Web App
+Start the FastAPI server:
+```powershell
+.\.venv\Scripts\uvicorn.exe backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+Open your browser and navigate to:
+👉 **http://127.0.0.1:8000/**
+
+- Drag and drop any furniture or room photo (e.g. `real_room.jpeg`).
+- View matching product cards with similarity percentages and price tags in ₹.
+- Click **"💡 Cheaper Alternatives"** to see budget-friendly swaps with calculated savings!
+
+---
+
+### 2. Run the Visual Search CLI Test Script
+Test visual similarity search with any image directly from the terminal:
+```powershell
+# Test with default sample image
+.\.venv\Scripts\python.exe catalog_manager\test_catalog.py
+
+# Test with your own furniture photo
+.\.venv\Scripts\python.exe catalog_manager\test_catalog.py --image "real_room.jpeg" --category sofa --top_k 3
+```
+
+---
+
+### 3. Add New Products & Rebuild the Vector Index
+Add products and automatically square-pad images and update the vector database:
+```powershell
+# Rebuild the SQLite vector index manually
+.\.venv\Scripts\python.exe catalog_manager\build_index.py
+```
+
+---
+
+## 🛠️ Core Technology Stack
+
+- **Vision Transformer**: `google/siglip-base-patch16-224` (768-dimensional normalized embeddings)
+- **Object Detection**: `yolov8n.pt` YOLOv8 Furniture Detection
+- **Vector Database**: Embedded **SQLite** (`models/catalog.db`) with sub-millisecond dot-product cosine similarity
+- **API Framework**: **FastAPI** + **Uvicorn** with CORS and static asset serving
+- **Image Processing**: **Pillow (PIL)** with Lanczos aspect-ratio preserving square padding
+- **Interactive UI**: Standalone responsive HTML5/CSS3/JavaScript web studio & Streamlit Dashboard

@@ -440,12 +440,16 @@ def plan_room_layout(
 
     return {
         "setbacks_data": sb_data,
+        "plot_width": plot_width,
+        "plot_length": plot_length,
+        "road_facing": road_facing,
         "typology": typology,
         "num_bedrooms": num_bedrooms,
         "num_bathrooms": num_bathrooms,
         "rooms": rooms,
         "carpet_area_sqft": carpet_area,
         "built_up_area_sqft": built_up_area,
+        "buildable_area_sqft": built_up_area,
         "plot_area_sqft": sb_data["plot_area_sqft"],
         "ground_coverage_pct": ground_coverage_pct,
         "vastu_score": vastu_score,
@@ -462,8 +466,15 @@ def render_cad_blueprint(
     theme: str = "Blueprint Navy",
     output_path: str = "generated_floorplan.png",
     dpi: int = 180,
+    style_theme: Optional[str] = None,
     **kwargs
 ) -> str:
+    # Support both theme and style_theme parameters gracefully
+    active_theme = style_theme if style_theme is not None else theme
+    if active_theme in ["blueprint", "Blueprint Navy", "dark", "Dark Tech"]:
+        theme = "Blueprint Navy"
+    else:
+        theme = "Architectural White Paper" 
     """
     Renders an architectural 2D blueprint using Matplotlib:
     - Double architectural walls
@@ -473,20 +484,14 @@ def render_cad_blueprint(
     - North arrow & road banner
     - CAD title block
     """
-    if "style_theme" in kwargs and kwargs["style_theme"]:
-        theme = kwargs["style_theme"]
-
     sb = layout_data["setbacks_data"]
     pw = sb["plot_width"]
     pl = sb["plot_length"]
     facing = sb["road_facing"]
     rooms = layout_data["rooms"]
 
-    # Theme Configuration - flexible matcher for various theme aliases
-    theme_str = str(theme).lower()
-    is_blueprint = any(k in theme_str for k in ["navy", "blueprint", "dark", "cyber"])
-
-    if is_blueprint:
+    # Theme Configuration
+    if theme == "Blueprint Navy":
         bg_color = "#0B192C"
         plot_border = "#38BDF8"
         setback_line = "#60A5FA"
