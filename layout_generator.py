@@ -461,7 +461,8 @@ def render_cad_blueprint(
     layout_data: Dict[str, Any],
     theme: str = "Blueprint Navy",
     output_path: str = "generated_floorplan.png",
-    dpi: int = 180
+    dpi: int = 180,
+    **kwargs
 ) -> str:
     """
     Renders an architectural 2D blueprint using Matplotlib:
@@ -472,14 +473,20 @@ def render_cad_blueprint(
     - North arrow & road banner
     - CAD title block
     """
+    if "style_theme" in kwargs and kwargs["style_theme"]:
+        theme = kwargs["style_theme"]
+
     sb = layout_data["setbacks_data"]
     pw = sb["plot_width"]
     pl = sb["plot_length"]
     facing = sb["road_facing"]
     rooms = layout_data["rooms"]
 
-    # Theme Configuration
-    if theme == "Blueprint Navy":
+    # Theme Configuration - flexible matcher for various theme aliases
+    theme_str = str(theme).lower()
+    is_blueprint = any(k in theme_str for k in ["navy", "blueprint", "dark", "cyber"])
+
+    if is_blueprint:
         bg_color = "#0B192C"
         plot_border = "#38BDF8"
         setback_line = "#60A5FA"
