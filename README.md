@@ -1,169 +1,106 @@
-# AI-GLAZE 🏠✨
-### AI-Powered Architectural Planning, Interior Synthesis, Material Recommendation & Budget Optimization Platform
+<div align="center">
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF?style=for-the-badge&logo=yolo&logoColor=black)](https://github.com/ultralytics/ultralytics)
-[![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+# 🏡 AI-GLAZE
+### *Plan it. Design it. Source it. Budget it!*
 
-> **Department of Artificial Intelligence & Machine Learning**  
-> **MVJ College of Engineering, Bangalore (Affiliated to Visvesvaraya Technological University - VTU)**  
-> **Project Guide:** Prof. Ankita Mishra  
+**AI-Powered Architectural Planning, Interior Synthesis, Indian Product Sourcing & GST Budget Optimization**
 
----
+[![Python](https://img.shields.io/badge/Python-3.10+-1B4332?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Studio_UI-2D6A4F?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![YOLOv8](https://img.shields.io/badge/YOLOv8-Furniture_AI-0F766E?style=for-the-badge&logo=yolo&logoColor=white)](https://github.com/ultralytics/ultralytics)
+[![SigLIP](https://img.shields.io/badge/SigLIP-Visual_Search-1E3A8A?style=for-the-badge)](https://huggingface.co/google/siglip-base-patch16-224)
+[![OpenCV](https://img.shields.io/badge/OpenCV-Depth_%26_Edges-334155?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
 
-## 📌 Executive Summary
+*Department of Artificial Intelligence & Machine Learning — MVJ College of Engineering, Bangalore (VTU)*  
+*Project Guide: **Prof. Ankita Mishra***
 
-Traditional residential planning and interior renovation in India suffer from opaque contractor pricing, disjointed vendor ecosystems, and rigid 2D blueprints that homeowners struggle to visualize. **AI-GLAZE** resolves these inefficiencies by uniting spatial computer vision, generative redesign, deep-learning furniture detection, and localized cost engineering into a unified, role-based platform.
-
-Whether designing an empty plot or redesigning an existing living space, **AI-GLAZE** locks structural geometry, generates photorealistic designs, localizes replacement materials, and calculates contractor-grade **Bills of Quantities (BoQ)** in **Indian Rupees (₹)** adhering to Tier-1 Indian market rates (Kajaria Vitrified Tiles, Asian Paints Royale, Urban Ladder).
+</div>
 
 ---
 
-## 🏗️ System Architecture
+## 💡 What is AI-GLAZE?
 
-The end-to-end architecture integrates deep perception models, spatial geometry locking, and linear cost optimization:
-
-![System Architecture](proposed_system_updated.png)
+Home planning and interior renovation usually require juggling separate drafting tools, design moodboards, furniture stores, and contractor spreadsheets.  
+**AI-GLAZE** brings everything into **one guided platform tailored for India** — supporting **Vastu Shastra**, **BBMP/NBC municipal setbacks**, **local Bangalore suppliers**, and **itemized Bills of Quantities (INR ₹ + 18% GST)**.
 
 ---
 
-## 🌟 Key Technical Innovations
+## ✨ Core Features (How the App Works)
 
-### 1. Spatial Perception & Structural Locking
-* **Depth Anything V2 Estimation:** Computes dense depth heatmaps from single RGB monocular camera inputs, classifying foreground furniture from architectural boundaries.
-* **Canny Structural Edge Locking:** Retains permanent structural elements (load-bearing walls, window frames, door jambs) during stylistic transformations.
-* **Dimensional Back-Projection:** Calculates room floor area ($\text{sq.ft}$) and perimeter surface areas based on standard Indian ceiling heights ($9.5\text{ ft}$).
+After signing in (or clicking a 1-click Demo Portal), users land on a **Features Hub** and open any workspace individually:
 
-### 2. Hybrid Generative Redesign Engine
-* **Offline High-Fidelity Synthesis (Mode B):** Instant CPU/GPU localized architectural tone, ambient shadow curves, and material grain rendering (100% offline, zero latency, crash-proof for viva defense).
-* **Cloud GPU Diffusion Hook (Mode A):** Plug-and-play architecture-conditioned ControlNet + SDXL endpoint hook for 4K ray-traced rendering.
-* **Smart Magic Wand Inpainting:** Localized surface re-texturing (Italian Carrara Marble veining, Kajaria Vitrified tile grout grids, and teak grain) preserving surrounding decor.
-
-### 3. YOLOv8 Deep-Learning Object Detection & Interactive Pins
-* Employs **YOLOv8n** to accurately identify existing furniture (`couch`, `chair`, `dining table`, `tv`, `potted plant`).
-* Computes normalized spatial coordinates $(x, y)$ and renders interactive pinpoint tags over real items for catalog replacement.
-
-### 4. Mathematical Cost Engine & BoQ Generator (INR ₹)
-* Formulates material selection as a **0/1 Knapsack Budget Optimization Problem**, ensuring utility is maximized within user budgets ($\text{₹}50,000 \text{ to } \text{₹}6,00,000$).
-* Generates exportable, contractor-ready **Bill of Quantities (BoQ)** with 18% GST calculation, labor charges, and brand-level SKU mapping.
+| # | Feature | What It Does | Techniques Used |
+| :-: | :--- | :--- | :--- |
+| 1 | **📐 Plot-to-Floorplan & Vastu CAD** | Enter plot width/length, road facing (`N/E/S/W`), and room wishlist to generate a 2D CAD blueprint with a Vastu score. | BBMP/NBC setback math, Vastu quadrant mapping, Matplotlib CAD renderer |
+| 2 | **🔬 AI Vision & Spatial HUD** | Upload any room photo to view depth maps, locked wall/window edges, and estimated room area (`sq.ft`). | **Depth Anything V2**, **Canny Edge Detection**, perspective scaling |
+| 3 | **🛋️ Room Redesign & Material Swap** | Restyle full rooms or swap only the floor/wall finish (*Carrara Marble, Kajaria Tiles, Action TESA Oak, Asian Paints Royale*). | Geometry-locked tone synthesis, **GrabCut** & bilateral surface inpainting |
+| 4 | **🛒 Furniture Detection & Indian Sourcing** | Detect furniture in room photos, match them to 22 verified Indian SKUs, and find cheaper visually similar alternatives. | **YOLOv8n** (`yolov8n.pt`), **Google SigLIP** cosine similarity + SQLite vector store |
+| 5 | **📄 Contractor BoQ & Budget Advisor** | Generate an itemized INR cost sheet (18% GST), city-climate notes, budget cut advice, and downloadable HTML report. | Deterministic BoQ pricing engine, IS-code rationale, Budget Trade-Off Advisor |
+| 6 | **📁 My Saved Portfolio** | Save generated floorplans, room concepts, and cost estimates per user account. | **SQLite (`users.db`)** role-based auth & project history |
 
 ---
 
 ## 📸 Visual Pipeline Showcase
 
-| Input Image | Depth Anything Heatmap | Structural Edge Wireframe |
+| Input Room Photo | Depth Anything Heatmap | Structural Edge Wireframe |
 | :---: | :---: | :---: |
 | ![Original Room](real_room.jpeg) | ![Depth Heatmap](depth_heatmap.png) | ![Structural Edges](structural_edges.png) |
 
-| YOLOv8 Furniture Detection | Style Synthesis (Scandinavian) | Localized Tile/Marble Inpaint |
+| YOLOv8 Furniture Pins | Style Synthesis | Localized Floor/Wall Inpaint |
 | :---: | :---: | :---: |
 | ![YOLO Detection](detected_objects.png) | ![Redesign](redesign_output.png) | ![Inpaint](inpaint_output.png) |
 
 ---
 
-## 👥 Team & Responsibilities
+## 🚀 Quick Start (Run Locally in 3 Steps)
 
-| Name | USN | Role & Primary Ownership |
-| :--- | :--- | :--- |
-| **K M Sanjana**  | `1MJ24AI024` | **System Architect, Computer Vision & AI Lead**<br>• Depth estimation, YOLOv8 furniture detection & pins, hybrid generative engine |
-| **Akshata A Kalmud** | `1MJ24AI005` | **Interactive UI & 2D Floorplan Lead**<br>• Streamlit multi-tab architecture, 2D plot-to-blueprint layout generator, design controls |
-| **Anjana R** | `1MJ24AI008` | **Product Catalog & Visual Search Lead**<br>• Indian supplier SKU catalog (`catalog.csv`), CLIP embedding visual similarity search |
-| **C Yuvashree** | `1MJ24AI014` | **Cost Engineering, BoQ & Reporting Lead**<br>• Knapsack budget optimization math, contractor BoQ PDF/HTML engine, GST calculation |
-
----
-
-## 🚀 Quickstart & Installation
-
-### Prerequisites
-* Python 3.10 or higher
-* Git
-
-### 1. Clone the Repository
 ```bash
+# 1. Clone the repository
 git clone https://github.com/sanjanahoskote21-cell/ai-glaze.git
 cd ai-glaze
-```
 
-### 2. Install Dependencies
-```bash
+# 2. Install dependencies
 pip install -r requirements.txt
-```
 
-### 3. Run the AI-GLAZE Application
-```bash
+# 3. Launch the app
 streamlit run ui_dashboard.py
 ```
 
-### 4. Demo Credentials (Built-in SQLite Auth)
-* **Architect Mode:** `architect_demo` / `demo123`
-* **Homeowner Mode:** `homeowner_demo` / `demo123`
+Open **`http://localhost:8501`** in your browser and use the **1-Click Demo Buttons** on the login screen (or sign in manually):
+- **Architect Portal:** `architect_demo` / `demo123`
+- **Homeowner Portal:** `homeowner_demo` / `demo123`
 
 ---
 
-## 📊 Project Structure
+## 📂 Project Structure
 
 ```plaintext
 ai-glaze/
-├── ui_dashboard.py          # Primary Streamlit Interactive Dashboard
-├── vision_engine.py         # Depth Anything, Canny, YOLOv8, Hybrid Synthesis
-├── auth_manager.py          # SQLite authentication & saved user projects
-├── cost_engine.py           # BoQ calculation & Knapsack budget optimization
-├── app.py                   # Master CLI orchestrator & fallback pipeline
-├── real_room.jpeg           # Sample living room image for demonstration
-├── users.db                 # SQLite database for user accounts and portfolio
-├── requirements.txt         # Project dependencies
-├── proposed_system_updated.png # Architecture diagram for presentation
-└── catalog_manager/         # Indian supplier catalog & CLIP vector search
-    ├── catalog.csv          # Localized material & furniture catalog
-    └── build_index.py       # Catalog indexing & similarity retrieval
+├── ui_dashboard.py             # Main Streamlit web app (Login -> Features Hub -> Feature Pages)
+├── layout_generator.py         # Pillar 1: Municipal setbacks, Vastu layout & 2D CAD blueprints
+├── vision_engine.py            # Pillar 2: Depth Anything V2, Canny edges, Redesign, Inpaint & YOLOv8
+├── catalog_manager.py          # Pillar 3: High-level catalog & budget-tier helper functions
+├── catalog_manager/            # Pillar 3: SigLIP vector index (catalog.db), catalog.csv & product images
+├── cost_engine.py              # Pillar 4: INR BoQ calculator (18% GST) & HTML report exporter
+├── reasoning_engine.py         # Pillar 6: Material/climate rationale & Budget Trade-Off Advisor
+├── auth_manager.py             # SQLite authentication (Architect/Homeowner) & saved portfolio
+├── contractor_boq_report.html  # Generated contractor specification sheet
+└── requirements.txt            # Python dependencies
 ```
 
 ---
 
-## 🚀 Quick Start Guide
+## 👥 Team & Credits
 
-### 1. Launch the Visual Search Studio Web App
-Start the FastAPI server:
-```powershell
-.\.venv\Scripts\uvicorn.exe backend.main:app --reload --host 127.0.0.1 --port 8000
-```
-Open your browser and navigate to:
-👉 **http://127.0.0.1:8000/**
+| Name | USN | Ownership |
+| :--- | :--- | :--- |
+| **K M Sanjana** | `1MJ24AI024` | **Project Lead & Computer Vision Lead** — System architecture, Depth/Canny/Inpainting/YOLOv8 (`vision_engine.py`) |
+| **Akshata A Kalmud** | `1MJ24AI005` | **Frontend & Spatial Layout Lead** — Interactive UI & 2D Plot-to-Floorplan Vastu CAD (`layout_generator.py`) |
+| **C Yuvashree** | `1MJ24AI014` | **Data & Visual Search Lead** — Indian SKU catalog (`catalog.csv`) & SigLIP visual retrieval (`catalog_manager/`) |
+| **Anjana R** | `1MJ24AI008` | **Cost Engineering & AI Reasoning Lead** — GST BoQ engine (`cost_engine.py`) & Budget Advisor (`reasoning_engine.py`) |
 
-- Drag and drop any furniture or room photo (e.g. `real_room.jpeg`).
-- View matching product cards with similarity percentages and price tags in ₹.
-- Click **"💡 Cheaper Alternatives"** to see budget-friendly swaps with calculated savings!
+<div align="center">
 
----
+*Built with ❤️ at MVJ College of Engineering, Bangalore*
 
-### 2. Run the Visual Search CLI Test Script
-Test visual similarity search with any image directly from the terminal:
-```powershell
-# Test with default sample image
-.\.venv\Scripts\python.exe catalog_manager\test_catalog.py
-
-# Test with your own furniture photo
-.\.venv\Scripts\python.exe catalog_manager\test_catalog.py --image "real_room.jpeg" --category sofa --top_k 3
-```
-
----
-
-### 3. Add New Products & Rebuild the Vector Index
-Add products and automatically square-pad images and update the vector database:
-```powershell
-# Rebuild the SQLite vector index manually
-.\.venv\Scripts\python.exe catalog_manager\build_index.py
-```
-
----
-
-## 🛠️ Core Technology Stack
-
-- **Vision Transformer**: `google/siglip-base-patch16-224` (768-dimensional normalized embeddings)
-- **Object Detection**: `yolov8n.pt` YOLOv8 Furniture Detection
-- **Vector Database**: Embedded **SQLite** (`models/catalog.db`) with sub-millisecond dot-product cosine similarity
-- **API Framework**: **FastAPI** + **Uvicorn** with CORS and static asset serving
-- **Image Processing**: **Pillow (PIL)** with Lanczos aspect-ratio preserving square padding
-- **Interactive UI**: Standalone responsive HTML5/CSS3/JavaScript web studio & Streamlit Dashboard
+</div>

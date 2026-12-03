@@ -129,6 +129,174 @@ except Exception as err:
     LAYOUT_AVAILABLE = False
     LAYOUT_ERROR_MSG = str(err)
 
+# Safe import of Pillar 3 (catalog_manager - Indian Product Retrieval & SigLIP Engine)
+try:
+    from catalog_manager import CatalogManager
+    CATALOG_AVAILABLE = True
+    CATALOG_ERROR_MSG = ""
+except Exception as err:
+    CatalogManager = None
+    CATALOG_AVAILABLE = False
+    CATALOG_ERROR_MSG = str(err)
+
+
+@st.cache_resource(show_spinner=False)
+def _load_catalog_manager():
+    """Loads CatalogManager (SQLite vector store / NPZ fallback) once per session."""
+    if not CATALOG_AVAILABLE or CatalogManager is None:
+        return None
+    try:
+        return CatalogManager()
+    except Exception:
+        return None
+
+
+def _load_catalog_csv_fallback():
+    """Reads catalog_manager/data/catalog.csv safely even if supplier contains commas."""
+    csv_path = os.path.join(BASE_DIR, "catalog_manager", "data", "catalog.csv")
+    if not os.path.exists(csv_path):
+        return []
+    items = []
+    with open(csv_path, "r", encoding="utf-8") as f:
+        lines = [ln.strip() for ln in f.readlines() if ln.strip()]
+    for ln in lines[1:]:
+        parts = ln.split(",")
+        if len(parts) < 9:
+            continue
+        try:
+            price_val = float(parts[4])
+        except ValueError:
+            price_val = 0.0
+        items.append({
+            "id": parts[0].strip(),
+            "name": parts[1].strip(),
+            "category": parts[2].strip().lower(),
+            "tier": parts[3].strip().lower(),
+            "price": price_val,
+            "unit": parts[5].strip(),
+            "url": parts[6].strip(),
+            "supplier": ",".join(parts[7:-1]).strip(),
+            "image_path": parts[-1].strip(),
+        })
+    return items
+
+
+def get_catalog_records():
+    """Returns `(catalog_mgr_or_None, product_list)` safely."""
+    mgr = _load_catalog_manager()
+    if mgr is not None and getattr(mgr, "metadata", None):
+        return mgr, mgr.metadata
+    return None, _load_catalog_csv_fallback()
+
+
+def resolve_catalog_image(rel_path: str):
+    """Resolves relative image paths inside `catalog_manager/`."""
+    if not rel_path:
+        return None
+    for candidate in (
+        os.path.join(BASE_DIR, "catalog_manager", rel_path),
+        os.path.join(BASE_DIR, rel_path),
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+def map_yolo_label_to_category(label: str):
+    """Maps YOLOv8 / interior object labels to Indian catalog categories."""
+    lbl = str(label).strip().lower()
+    if any(k in lbl for k in ("couch", "sofa", "settee")):
+        return "sofa"
+    if "bed" in lbl:
+        return "bed"
+    if any(k in lbl for k in ("table", "desk", "nightstand")):
+        return "table"
+    if any(k in lbl for k in ("lamp", "light", "chandelier", "pendant")):
+        return "lighting"
+    if "chair" in lbl:
+        return "sofa"
+    if any(k in lbl for k in ("floor", "tile", "marble", "wood")):
+        return "flooring"
+    if any(k in lbl for k in ("wall", "paint")):
+        return "paint"
+    return None
+
+
+def match_catalog_for_label(label: str, tier_key: str, records: list, top_k: int = 3):
+    """Finds best matching catalog products for a detected object label and budget tier."""
+    cat = map_yolo_label_to_category(label)
+    pool = [p for p in records if not cat or str(p.get("category", "")).lower() == cat]
+    if not pool:
+        pool = list(records)
+    tier_rank = {"budget": 0, "mid": 1, "luxury": 2}
+    target_rank = tier_rank.get(tier_key, 1)
+    sorted_pool = sorted(
+        pool,
+        key=lambda p: (
+            abs(tier_rank.get(str(p.get("tier", "mid")).lower(), 1) - target_rank),
+            float(p.get("price", 0.0)),
+        ),
+    )
+    return sorted_pool[:top_k]
+
+
+def match_material_catalog_item(material_name: str, records: list):
+    """Finds the Indian catalog SKU matching a Magic Wand surface material."""
+    mat = str(material_name).lower()
+    for p in records:
+        pname = str(p.get("name", "")).lower()
+        if "carrara" in mat and "carrara" in pname:
+            return p
+        if "kajaria" in mat and "kajaria" in pname:
+            return p
+        if "tesa" in mat and "tesa" in pname:
+            return p
+        if "royale" in mat and "royale" in pname:
+            return p
+    return None
+
+
+def render_catalog_card(prod: dict, mgr=None, show_alternatives: bool = True, key_prefix: str = "cat"):
+    """Renders a high-contrast Indian market product card with photo, price, supplier & alternatives."""
+    img_path = resolve_catalog_image(prod.get("image_path", ""))
+    tier_txt = str(prod.get("tier", "mid")).upper()
+    price_val = float(prod.get("price", 0.0))
+    unit_txt = prod.get("unit", "piece")
+    supplier_txt = prod.get("supplier", "Verified Indian Supplier")
+    prod_url = prod.get("url", "")
+
+    with st.container(border=True):
+        if img_path:
+            st.image(img_path, use_container_width=True)
+        st.markdown(f"""
+<div style="margin-top: 4px; margin-bottom: 6px;">
+<span style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FDF2F5; color: #9D3B59; border: 1px solid rgba(222, 110, 141, 0.3);">{tier_txt}</span>
+<span style="font-size: 0.72rem; font-weight: 600; color: #475569; margin-left: 6px; text-transform: uppercase;">{prod.get('category', '')}</span>
+</div>
+<div style="font-weight: 700; font-size: 0.96rem; color: #132248; line-height: 1.3; margin-bottom: 4px;">{prod.get('name', 'Product')}</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1.02rem; color: #C65575; margin-bottom: 4px;">₹{price_val:,.0f} <span style="font-size: 0.78rem; color: #475569; font-weight: 500;">/ {unit_txt}</span></div>
+<div style="font-size: 0.78rem; color: #475569; margin-bottom: 10px;">🏪 {supplier_txt}</div>
+""", unsafe_allow_html=True)
+
+        if prod_url:
+            st.link_button("🛒 Visit Supplier", prod_url, use_container_width=True)
+
+        if show_alternatives and mgr is not None:
+            try:
+                alts = mgr.get_alternatives(item_id=str(prod.get("id")), cheaper_than=True, top_k=2)
+            except Exception:
+                alts = []
+            if alts:
+                if st.checkbox(f"💸 {len(alts)} Cheaper Alternative(s)", value=False, key=f"{key_prefix}_alt_{prod.get('id')}"):
+                    for alt in alts:
+                        alt_price = float(alt.get("price", 0.0))
+                        savings = float(alt.get("price_savings", max(0.0, price_val - alt_price)))
+                        pct = float(alt.get("savings_percent", 0.0))
+                        st.markdown(f"**{alt.get('name')}** — `₹{alt_price:,.0f}` *(Save ₹{savings:,.0f} / {pct:.0f}%)*")
+                        st.caption(f"🏪 {alt.get('supplier', '')}")
+                        if alt.get("url"):
+                            st.link_button("View Option", alt["url"], use_container_width=True)
+
 # =====================================================================
 
 # 1. STREAMLIT PAGE CONFIGURATION & CUSTOM STYLING
@@ -153,17 +321,17 @@ st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-    /* Global Warm Architectural Canvas */
+    /* Global Pure White Architectural Canvas */
     html, body, [class*="css"], .stApp {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-        background-color: #FAF8F5 !important;
-        color: #1C1917 !important;
+        background-color: #FFFFFF !important;
+        color: #132248 !important;
     }
 
     /* Editorial Serif Headings */
     h1, h2, h3, .hero-headline, .brand-title, .main-header-title, .collection-title {
         font-family: 'Playfair Display', Georgia, serif !important;
-        color: #1C1917 !important;
+        color: #132248 !important;
         letter-spacing: -0.02em;
     }
 
@@ -174,7 +342,7 @@ st.markdown("""
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 2px;
-        color: #B45309;
+        color: #132248;
         margin-bottom: 8px;
         display: inline-block;
     }
@@ -230,9 +398,9 @@ st.markdown("""
         letter-spacing: 1.5px;
         padding: 4px 12px;
         border-radius: 20px;
-        background: #F5EFEB;
-        color: #854D0E;
-        border: 1px solid rgba(133, 77, 14, 0.2);
+        background: #FDF2F5;
+        color: #9D3B59;
+        border: 1px solid rgba(222, 110, 141, 0.3);
         margin-left: 10px;
         vertical-align: middle;
         white-space: nowrap !important;
@@ -490,8 +658,8 @@ st.markdown("""
         transition: all 0.25s ease;
     }
     .glass-card:hover {
-        border-color: rgba(180, 83, 9, 0.3);
-        box-shadow: 0 14px 36px -10px rgba(28, 25, 23, 0.08);
+        border-color: rgba(222, 110, 141, 0.45);
+        box-shadow: 0 14px 36px -10px rgba(19, 34, 72, 0.08);
     }
 
     /* Section Subheaders */
@@ -501,11 +669,11 @@ st.markdown("""
         font-weight: 700;
         margin-top: 14px;
         margin-bottom: 12px;
-        color: #1C1917;
+        color: #132248;
         display: flex;
         align-items: center;
         gap: 12px;
-        border-left: 4px solid #B45309;
+        border-left: 4px solid #DE6E8D;
         padding-left: 14px;
         letter-spacing: -0.01em;
     }
@@ -514,89 +682,134 @@ st.markdown("""
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
+        min-width: 30px;
+        padding: 0 8px;
         height: 30px;
         border-radius: 10px;
-        background: #1C1917;
+        background: #132248;
         color: #FFFFFF;
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 0.88rem;
+        font-size: 0.85rem;
         font-weight: 800;
-        box-shadow: 0 4px 10px rgba(28, 25, 23, 0.2);
+        box-shadow: 0 4px 10px rgba(19, 34, 72, 0.2);
     }
 
     
-    /* Primary & Secondary Buttons - Crisp White Text & Vibrant Background */
-    div.stButton > button, div.stButton > button[kind="primary"], div.stButton > button[data-testid="baseButton-primary"] {
-        background: #C2410C !important;
+    /* Primary & Secondary Buttons - Dusty Rose Pink Primary & Deep Navy / Clean White Secondary */
+    div.stButton > button,
+    div.stButton > button[kind="primary"],
+    div.stButton > button[data-testid="baseButton-primary"],
+    [data-testid="stFormSubmitButton"] button[kind="primary"] {
+        background: #DE6E8D !important;
         color: #FFFFFF !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 700 !important;
-        font-size: 0.96rem !important;
-        border: none !important;
+        font-size: 0.95rem !important;
+        border: 1px solid #DE6E8D !important;
         border-radius: 12px !important;
-        padding: 10px 24px !important;
-        box-shadow: 0 4px 14px rgba(194, 65, 12, 0.3) !important;
+        padding: 10px 22px !important;
+        box-shadow: 0 4px 14px rgba(222, 110, 141, 0.25) !important;
         transition: all 0.2s ease !important;
     }
-    div.stButton > button *, div.stButton > button span, div.stButton > button p {
+    div.stButton > button *,
+    div.stButton > button span,
+    div.stButton > button p,
+    [data-testid="stFormSubmitButton"] button[kind="primary"] * {
         color: #FFFFFF !important;
         font-weight: 700 !important;
     }
-    div.stButton > button:hover, div.stButton > button[kind="primary"]:hover {
-        background: #EA580C !important;
+    div.stButton > button:hover,
+    div.stButton > button[kind="primary"]:hover,
+    div.stButton > button[data-testid="baseButton-primary"]:hover,
+    [data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
+        background: #C65575 !important;
+        border-color: #C65575 !important;
         color: #FFFFFF !important;
         transform: translateY(-1px) !important;
-        box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4) !important;
+        box-shadow: 0 6px 20px rgba(198, 85, 117, 0.35) !important;
     }
-    div.stButton > button[kind="secondary"] {
-        background: #334155 !important;
+    div.stButton > button[kind="secondary"],
+    div.stButton > button[data-testid="baseButton-secondary"] {
+        background: #132248 !important;
         color: #FFFFFF !important;
-        border: 1px solid #475569 !important;
+        border: 1px solid #132248 !important;
+        box-shadow: 0 4px 12px rgba(19, 34, 72, 0.16) !important;
+    }
+    div.stButton > button[kind="secondary"] *,
+    div.stButton > button[kind="secondary"] p,
+    div.stButton > button[kind="secondary"] span,
+    div.stButton > button[data-testid="baseButton-secondary"] *,
+    div.stButton > button[data-testid="baseButton-secondary"] p,
+    div.stButton > button[data-testid="baseButton-secondary"] span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    div.stButton > button[kind="secondary"]:hover,
+    div.stButton > button[data-testid="baseButton-secondary"]:hover {
+        background: #1E3A6E !important;
+        border-color: #1E3A6E !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 6px 16px rgba(19, 34, 72, 0.24) !important;
+    }
+    section[data-testid="stSidebar"] div.stButton > button[kind="secondary"],
+    section[data-testid="stSidebar"] div.stButton > button[data-testid="baseButton-secondary"] {
+        background: #FFFFFF !important;
+        color: #132248 !important;
+        border: 1px solid #E2E8F0 !important;
+        box-shadow: 0 2px 6px rgba(19, 34, 72, 0.04) !important;
+    }
+    section[data-testid="stSidebar"] div.stButton > button[kind="secondary"] *,
+    section[data-testid="stSidebar"] div.stButton > button[data-testid="baseButton-secondary"] * {
+        color: #132248 !important;
+    }
+    section[data-testid="stSidebar"] div.stButton > button[kind="secondary"]:hover,
+    section[data-testid="stSidebar"] div.stButton > button[data-testid="baseButton-secondary"]:hover {
+        background: #FDF2F5 !important;
+        border-color: #DE6E8D !important;
     }
 
     /* Streamlit Forms */
     [data-testid="stForm"] {
         background: #FFFFFF !important;
-        border: 1px solid rgba(28, 25, 23, 0.08) !important;
+        border: 1px solid #E5E7EB !important;
         border-radius: 20px !important;
         padding: 26px !important;
-        box-shadow: 0 12px 32px rgba(28, 25, 23, 0.05) !important;
+        box-shadow: 0 12px 32px rgba(19, 34, 72, 0.05) !important;
     }
 
     /* Input Fields & Select Boxes */
     div[data-baseweb="input"] > div, div[data-baseweb="select"] > div {
-        background-color: #FAF8F5 !important;
-        border: 1px solid rgba(28, 25, 23, 0.14) !important;
+        background-color: #F8FAFC !important;
+        border: 1px solid #D1D5DB !important;
         border-radius: 12px !important;
-        color: #1C1917 !important;
+        color: #132248 !important;
         transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
     }
     div[data-baseweb="input"]:focus-within > div, div[data-baseweb="select"]:focus-within > div {
-        border-color: #B45309 !important;
-        box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.15) !important;
+        border-color: #DE6E8D !important;
+        box-shadow: 0 0 0 3px rgba(222, 110, 141, 0.18) !important;
     }
 
-    /* File Uploader Luxury Dropzone */
+    /* File Uploader Dropzone */
     section[data-testid="stFileUploadDropzone"] {
-        background: #FAF8F5 !important;
-        border: 2px dashed rgba(28, 25, 23, 0.2) !important;
+        background: #F8FAFC !important;
+        border: 2px dashed #CBD5E1 !important;
         border-radius: 16px !important;
         padding: 28px !important;
         transition: all 0.25s ease !important;
     }
     section[data-testid="stFileUploadDropzone"]:hover {
-        border-color: #B45309 !important;
-        background: #F5EFEB !important;
+        border-color: #DE6E8D !important;
+        background: #FDF2F5 !important;
     }
 
-    /* Tabs Overrides (Warm Minimalist Segmented Pill) */
+    /* Tabs Overrides */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
-        background: #F5F2EB;
+        background: #F3F4F6;
         padding: 6px 8px;
         border-radius: 9999px;
-        border: 1px solid rgba(28, 25, 23, 0.08);
+        border: 1px solid #E5E7EB;
         display: inline-flex;
     }
     .stTabs [data-baseweb="tab"] {
@@ -630,33 +843,33 @@ st.markdown("""
         transition: all 0.25s ease;
     }
     .material-swatch-card:hover {
-        border-color: #B45309;
+        border-color: #DE6E8D;
         transform: translateY(-2px);
-        box-shadow: 0 8px 24px rgba(28, 25, 23, 0.08);
+        box-shadow: 0 8px 24px rgba(19, 34, 72, 0.08);
     }
     .material-icon-bubble {
         width: 50px;
         height: 50px;
         border-radius: 14px;
-        background: #FAF8F5;
+        background: #FDF2F5;
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 1.7rem;
         flex-shrink: 0;
-        border: 1px solid rgba(28, 25, 23, 0.08);
+        border: 1px solid rgba(222, 110, 141, 0.22);
     }
     .material-details-title {
         font-family: 'Playfair Display', Georgia, serif;
         font-weight: 700;
         font-size: 1.05rem;
-        color: #1C1917;
+        color: #132248;
     }
     .material-details-price {
         font-family: 'JetBrains Mono', monospace;
         font-weight: 700;
         font-size: 0.92rem;
-        color: #9A3412;
+        color: #C65575;
     }
     .material-details-desc {
         font-size: 0.82rem;
@@ -692,16 +905,16 @@ st.markdown("""
         gap: 12px;
     }
     .hud-stat-box {
-        background: #FAF8F5;
-        border: 1px solid rgba(28, 25, 23, 0.08);
+        background: #F8FAFC;
+        border: 1px solid #E5E7EB;
         border-radius: 14px;
         padding: 16px 12px;
         text-align: center;
         transition: all 0.2s ease;
     }
     .hud-stat-box:hover {
-        background: #F5F2EB;
-        border-color: #B45309;
+        background: #FDF2F5;
+        border-color: #DE6E8D;
     }
     .hud-stat-val {
         font-family: 'JetBrains Mono', monospace;
@@ -752,35 +965,35 @@ st.markdown("""
 
     /* Sidebar Styling */
     section[data-testid="stSidebar"] {
-        background-color: #F5F2EB !important;
-        border-right: 1px solid rgba(28, 25, 23, 0.08) !important;
+        background-color: #F8FAFC !important;
+        border-right: 1px solid #E5E7EB !important;
     }
 
     /* Universal High-Contrast Legibility Overrides */
     p, span, label, div, [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] span {
-        color: #1C1917 !important;
+        color: #132248 !important;
     }
 
     /* Form labels & widget titles */
     [data-testid="stWidgetLabel"] label, 
     [data-testid="stWidgetLabel"] p, 
     [data-testid="stWidgetLabel"] span {
-        color: #1C1917 !important;
+        color: #132248 !important;
         font-weight: 700 !important;
         font-size: 0.95rem !important;
     }
 
     /* Captions & descriptions */
     .stCaption, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p, .stCaption p {
-        color: #57534E !important;
+        color: #475569 !important;
         font-weight: 500 !important;
         font-size: 0.84rem !important;
     }
 
     /* Sidebar High Contrast */
     section[data-testid="stSidebar"] {
-        background-color: #F5F2EB !important;
-        border-right: 1px solid rgba(28, 25, 23, 0.12) !important;
+        background-color: #F8FAFC !important;
+        border-right: 1px solid #E5E7EB !important;
     }
     section[data-testid="stSidebar"] h1, 
     section[data-testid="stSidebar"] h2, 
@@ -790,21 +1003,25 @@ st.markdown("""
     section[data-testid="stSidebar"] span, 
     section[data-testid="stSidebar"] label, 
     section[data-testid="stSidebar"] div {
-        color: #1C1917 !important;
+        color: #132248 !important;
+    }
+    section[data-testid="stSidebar"] button[kind="primary"] *,
+    section[data-testid="stSidebar"] button[data-testid="baseButton-primary"] * {
+        color: #FFFFFF !important;
     }
     section[data-testid="stSidebar"] .stCaption, 
     section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-        color: #57534E !important;
+        color: #475569 !important;
         font-weight: 500 !important;
     }
 
     /* Tabs Styling: High Contrast Pill Bar */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px !important;
-        background: #EFECE6 !important;
+        background: #F1F5F9 !important;
         padding: 6px 10px !important;
         border-radius: 9999px !important;
-        border: 1px solid rgba(28, 25, 23, 0.12) !important;
+        border: 1px solid #E2E8F0 !important;
         display: inline-flex !important;
     }
     .stTabs [data-baseweb="tab"] {
@@ -813,39 +1030,39 @@ st.markdown("""
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
         font-size: 0.88rem !important;
-        color: #57534E !important;
+        color: #475569 !important;
         background-color: transparent !important;
         border: none !important;
     }
     .stTabs [data-baseweb="tab"] p, 
     .stTabs [data-baseweb="tab"] span, 
     .stTabs [data-baseweb="tab"] div {
-        color: #57534E !important;
+        color: #475569 !important;
         font-weight: 600 !important;
     }
     .stTabs [aria-selected="true"] {
-        background: #1C1917 !important;
+        background: #132248 !important;
         border-radius: 9999px !important;
-        box-shadow: 0 4px 14px rgba(28, 25, 23, 0.2) !important;
+        box-shadow: 0 4px 14px rgba(19, 34, 72, 0.22) !important;
     }
     .stTabs [aria-selected="true"] p, 
     .stTabs [aria-selected="true"] span, 
     .stTabs [aria-selected="true"] div {
-        color: #FAF8F5 !important;
+        color: #FFFFFF !important;
         font-weight: 700 !important;
     }
 
     /* Slider Thumb & Track */
     div[data-baseweb="slider"] div[role="slider"] {
-        background-color: #B45309 !important;
-        box-shadow: 0 0 10px rgba(180, 83, 9, 0.5) !important;
+        background-color: #DE6E8D !important;
+        box-shadow: 0 0 10px rgba(222, 110, 141, 0.45) !important;
         border: 2px solid #FFFFFF !important;
     }
     div[data-baseweb="slider"] [data-testid="stSliderTickBar"] {
-        background-color: #D6D3D1 !important;
+        background-color: #CBD5E1 !important;
     }
     div[data-baseweb="slider"] div[data-testid="stThumbValue"] {
-        color: #B45309 !important;
+        color: #C65575 !important;
         font-weight: 700 !important;
         font-family: 'JetBrains Mono', monospace !important;
     }
@@ -929,14 +1146,14 @@ st.markdown("""
         font-weight: 700;
         letter-spacing: 1.5px;
         padding: 4px 10px;
-        background: #F5EFEB;
-        color: #854D0E;
+        background: #FDF2F5;
+        color: #9D3B59;
         border-radius: 6px;
-        border: 1px solid rgba(133, 77, 14, 0.2);
+        border: 1px solid rgba(222, 110, 141, 0.3);
     }
     .liv-nav-btn {
-        background: #1C1917;
-        color: #FAF8F5 !important;
+        background: #132248;
+        color: #FFFFFF !important;
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 0.82rem;
         font-weight: 700;
@@ -949,7 +1166,7 @@ st.markdown("""
         transition: all 0.2s ease;
     }
     .liv-nav-btn:hover {
-        background: #B45309;
+        background: #DE6E8D;
         transform: translateY(-1px);
     }
 
@@ -970,20 +1187,20 @@ st.markdown("""
         font-size: 2.75rem;
         font-weight: 700;
         line-height: 1.18;
-        color: #1C1917;
+        color: #132248;
         margin-top: 10px;
         margin-bottom: 16px;
         letter-spacing: -0.02em;
     }
     .liv-hero-title i {
         font-style: italic;
-        color: #B45309;
+        color: #DE6E8D;
         font-weight: 400;
     }
     .liv-hero-desc {
         font-size: 1.02rem;
         line-height: 1.6;
-        color: #57534E;
+        color: #4B5563;
         margin-bottom: 22px;
     }
     .liv-hero-badges {
@@ -995,9 +1212,9 @@ st.markdown("""
     .liv-badge {
         font-size: 0.80rem;
         font-weight: 600;
-        color: #44403C;
-        background: #F5F2EB;
-        border: 1px solid rgba(28, 25, 23, 0.08);
+        color: #111827;
+        background: #F8FAFC;
+        border: 1px solid #E5E7EB;
         padding: 6px 14px;
         border-radius: 20px;
     }
@@ -1049,8 +1266,8 @@ st.markdown("""
         width: 36px;
         height: 36px;
         border-radius: 50%;
-        border: 2px solid #B45309;
-        color: #B45309;
+        border: 2px solid #DE6E8D;
+        color: #DE6E8D;
         font-family: 'JetBrains Mono', monospace;
         font-weight: 700;
         font-size: 0.82rem;
@@ -1063,14 +1280,14 @@ st.markdown("""
         flex-wrap: wrap;
         gap: 8px;
         padding-top: 10px;
-        border-top: 1px solid rgba(28, 25, 23, 0.06);
+        border-top: 1px solid #E5E7EB;
     }
     .liv-trust-chip {
         font-size: 0.76rem;
         font-weight: 600;
-        color: #57534E;
-        background: #FAF8F5;
-        border: 1px solid rgba(28, 25, 23, 0.08);
+        color: #374151;
+        background: #F8FAFC;
+        border: 1px solid #E5E7EB;
         border-radius: 14px;
         padding: 4px 10px;
     }
@@ -1280,12 +1497,12 @@ st.markdown("""
         margin-bottom: 20px;
     }
 
-    /* Livspace Studio Footer */
+    /* Studio Footer */
     .liv-footer-wrap {
-        background: #1C1917;
+        background: #132248;
         border-radius: 24px;
         padding: 44px 40px 30px 40px;
-        color: #FAF8F5;
+        color: #FFFFFF;
         margin-top: 30px;
         margin-bottom: 20px;
     }
@@ -1325,6 +1542,63 @@ st.markdown("""
         padding-top: 20px;
     }
 
+    /* Feature Hub Cards (Clean Modular Navigation) */
+    .feature-hub-card {
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 20px;
+        padding: 24px 24px 18px 24px;
+        box-shadow: 0 6px 20px -10px rgba(19, 34, 72, 0.07);
+        min-height: 210px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        transition: all 0.2s ease;
+    }
+    .feature-hub-card:hover {
+        border-color: #DE6E8D;
+        box-shadow: 0 14px 32px -12px rgba(222, 110, 141, 0.18);
+    }
+    .feature-hub-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: #FDF2F5;
+        border: 1px solid rgba(222, 110, 141, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 14px;
+    }
+    .feature-hub-pill {
+        font-size: 0.70rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #FDF2F5;
+        color: #9D3B59 !important;
+        border: 1px solid rgba(222, 110, 141, 0.28);
+        display: inline-block;
+        margin-bottom: 10px;
+    }
+    .feature-hub-title {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #132248 !important;
+        margin-bottom: 8px;
+        line-height: 1.25;
+    }
+    .feature-hub-desc {
+        font-size: 0.87rem;
+        color: #475569 !important;
+        line-height: 1.5;
+    }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -1341,6 +1615,10 @@ if "logged_in" not in st.session_state:
 if "user" not in st.session_state:
 
     st.session_state.user = None
+
+if "active_feature" not in st.session_state:
+
+    st.session_state.active_feature = "hub"
 
 # If not authenticated, display the Livspace-Grade Luxury Architectural Studio Landing Page
 if not st.session_state.logged_in:
@@ -1368,7 +1646,7 @@ if not st.session_state.logged_in:
         st.markdown("""
 <div class="liv-hero-left">
 <div>
-<div class="eyebrow-tag" style="color: #B45309; letter-spacing: 2px;">⚡ SPATIAL AI & ARCHITECTURAL INTELLIGENCE</div>
+<div class="eyebrow-tag" style="color: #132248; letter-spacing: 2px;">⚡ SPATIAL AI & ARCHITECTURAL INTELLIGENCE</div>
 <div class="liv-hero-title">Bring home intelligent interiors <i>that fit your budget</i></div>
 <div class="liv-hero-desc">
 End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified Indian Market BoQ (INR ₹). Trusted by Licensed Architects, Faculty Reviewers & Homeowners.
@@ -1418,18 +1696,20 @@ End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified
                 if AUTH_AVAILABLE:
                     _, _, user_data = auth_manager.authenticate_user("architect_demo", "demo123")
                 else:
-                    user_data = {"full_name": "Ar. Sanjana Hoskote", "role": "Professional Architect", "city": "Bangalore", "id": 1}
+                    user_data = {"full_name": "Ar. K M Sanjana", "role": "Professional Architect", "city": "Bangalore", "id": 1}
                 st.session_state.logged_in = True
                 st.session_state.user = user_data
+                st.session_state.active_feature = "hub"
                 st.rerun()
 
             if st.button("🏠 Demo: Homeowner Portal", use_container_width=True):
                 if AUTH_AVAILABLE:
                     _, _, user_data = auth_manager.authenticate_user("homeowner_demo", "demo123")
                 else:
-                    user_data = {"full_name": "Sanjana Hoskote (Client)", "role": "Homeowner", "city": "Bangalore", "id": 2}
+                    user_data = {"full_name": "K M Sanjana (Client)", "role": "Homeowner", "city": "Bangalore", "id": 2}
                 st.session_state.logged_in = True
                 st.session_state.user = user_data
+                st.session_state.active_feature = "hub"
                 st.rerun()
 
         with tab_login:
@@ -1443,6 +1723,7 @@ End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified
                     if success:
                         st.session_state.logged_in = True
                         st.session_state.user = user_data
+                        st.session_state.active_feature = "hub"
                         st.success(f"Welcome back, {user_data['full_name']}!")
                         time.sleep(0.4)
                         st.rerun()
@@ -1451,11 +1732,12 @@ End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified
                 else:
                     st.session_state.logged_in = True
                     st.session_state.user = {"full_name": login_user, "role": "Professional Architect", "city": "Bangalore", "id": 1}
+                    st.session_state.active_feature = "hub"
                     st.rerun()
 
         with tab_reg:
             with st.form("liv_register_form"):
-                reg_name = st.text_input("Name*", placeholder="Enter your name (e.g. Ar. Sanjana Hoskote)")
+                reg_name = st.text_input("Name*", placeholder="Enter your name (e.g. Ar. K M Sanjana)")
                 reg_phone = st.text_input("Phone Number*", placeholder="+91 Enter phone number", value="+91 ")
                 reg_col_1, reg_col_2 = st.columns(2)
                 with reg_col_1:
@@ -1467,7 +1749,7 @@ End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified
                 st.markdown("""
 <div style="font-size: 0.8rem; color: #57534E; margin: 6px 0 12px 0;">
 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-<input type="checkbox" checked style="accent-color: #B45309;"> Send me project updates on WhatsApp
+<input type="checkbox" checked style="accent-color: #DE6E8D;"> Send me project updates on WhatsApp
 </label>
 </div>
 """, unsafe_allow_html=True)
@@ -1483,6 +1765,7 @@ End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified
                     if success:
                         st.session_state.logged_in = True
                         st.session_state.user = user_data
+                        st.session_state.active_feature = "hub"
                         st.success("Account created! Launching studio...")
                         time.sleep(0.4)
                         st.rerun()
@@ -1491,202 +1774,38 @@ End-to-End Home Planning with Spatial AI, Monocular Geometry Locking & Certified
                 else:
                     st.session_state.logged_in = True
                     st.session_state.user = {"full_name": reg_name, "role": reg_role, "city": reg_city, "id": 1}
+                    st.session_state.active_feature = "hub"
                     st.rerun()
 
         st.markdown("""
 <div style="background: #FFFFFF; border: 1px solid rgba(28, 25, 23, 0.08); border-top: none; border-radius: 0 0 24px 24px; padding: 14px 24px 20px 24px; box-shadow: 0 12px 32px rgba(28, 25, 23, 0.05); text-align: center;">
 <p style="font-size: 0.74rem; color: #78716C; margin: 0; line-height: 1.4;">
-By submitting this form, you agree to the <span style="text-decoration: underline; color: #B45309; font-weight: 600;">privacy policy</span> & <span style="text-decoration: underline; color: #B45309; font-weight: 600;">terms and conditions</span>
+By submitting this form, you agree to the <span style="text-decoration: underline; color: #C65575; font-weight: 600;">privacy policy</span> & <span style="text-decoration: underline; color: #C65575; font-weight: 600;">terms and conditions</span>
 </p>
 </div>
 """, unsafe_allow_html=True)
 
-    # -------------------------------------------------------------
-    # 3. HORIZONTAL ROOM-TYPE NAVIGATION PILLS ROW
-    # -------------------------------------------------------------
-    st.markdown("""
-<div class="liv-pills-row">
-<div class="liv-pill-card">
-<span class="liv-pill-label">📐 2D Floorplan & Vastu CAD</span>
-<span class="liv-pill-arrow">→</span>
-</div>
-<div class="liv-pill-card">
-<span class="liv-pill-label">🍳 Modular Kitchens & Storage</span>
-<span class="liv-pill-arrow">→</span>
-</div>
-<div class="liv-pill-card">
-<span class="liv-pill-label">🛋️ Living Room Spatial Redesign</span>
-<span class="liv-pill-arrow">→</span>
-</div>
-<div class="liv-pill-card">
-<span class="liv-pill-label">🛏️ Master Bedrooms & Suites</span>
-<span class="liv-pill-arrow">→</span>
-</div>
-</div>
-<div class="liv-pills-note">*The prices and estimates include municipal setbacks, Vastu compliance, and itemized Indian market rates (INR ₹).</div>
-""", unsafe_allow_html=True)
-
-    # -------------------------------------------------------------
-    # 4. OUR INTERIORS OFFERING (3-COLUMN CARDS)
-    # -------------------------------------------------------------
-    st.markdown("""
-<div class="liv-section-header-box">
-<h2 class="liv-main-section-title">Our Interiors Offering</h2>
-<div class="eyebrow-tag" style="margin-bottom: 0;">VERIFIED ARCHITECTURAL STANDARDS</div>
-</div>
-
-<div class="liv-offerings-container">
-<div class="liv-offering-box">
-<div class="liv-offering-heading">🛡️ Our services</div>
-<ul class="liv-bullet-list">
-<li>Modular kitchens & acrylic shutters</li>
-<li>Modular wardrobes & walk-in storage</li>
-<li>Architectural cove & ambient lighting</li>
-<li>High-gloss vitrified flooring (Kajaria)</li>
-<li>Electrical zoning & conduit layouts</li>
-<li>Civil modifications & partition walls</li>
-<li>POP & Gypsum designer false ceiling</li>
-<li>Wall design & Asian Paints Royale finishes</li>
-</ul>
-</div>
-
-<div class="liv-offering-box">
-<div class="liv-offering-heading">⌛ Warranty & Compliance</div>
-<ul class="liv-bullet-list">
-<li><strong>Lifetime warranty*</strong> — Stay worry-free with our warranty policy on modular joinery and cabinetry.</li>
-<li><strong>Up to 1-year on-site service warranty*</strong> — Comprehensive warranty on painting, electrical, plumbing, and civil works.</li>
-<li><strong>NBC 2016 & IS 383 Building Standards</strong> — Complete adherence to National Building Code setback, ventilation, and load specs.</li>
-<li><strong>Guaranteed ≤ 10% Cut-Waste Margin</strong> — Optimized material layout minimizing tile and plywood waste.</li>
-</ul>
-</div>
-
-<div class="liv-offering-box">
-<div class="liv-offering-heading">🔬 Technology & science</div>
-<ul class="liv-bullet-list">
-<li><strong>Depth Anything V2 & GrabCut</strong> — Sub-centimeter neural boundary perception isolating walls and floors.</li>
-<li><strong>Bilateral Material Synthesis</strong> — Seamless texture blending preserving environmental shadow maps and room lighting.</li>
-<li><strong>Algorithmic Vastu Shastra</strong> — 16-zone quadrant analysis ensuring directional harmony (Agni, Vayu, Kubera).</li>
-<li><strong>Real-Time BoQ Cost Engine</strong> — Instant itemized bills of quantities with certified Indian market pricing (INR ₹).</li>
-</ul>
-</div>
-</div>
-""", unsafe_allow_html=True)
-
-    # -------------------------------------------------------------
-    # 5. YOUR HOME INTERIOR JOURNEY (5-STEP CIRCULAR TIMELINE)
-    # -------------------------------------------------------------
-    st.markdown("""
-<div class="liv-journey-box">
-<h2 class="liv-journey-head">Your Home Interior Journey — Simple, Fast & Hassle Free</h2>
-<div class="liv-journey-row">
-<div class="liv-journey-node">
-<div class="liv-node-circle">📐</div>
-<div class="liv-node-title">Meet AI Planner</div>
-<div class="liv-node-sub">Upload plot or room</div>
-</div>
-<div class="liv-node-arrow">→</div>
-<div class="liv-journey-node">
-<div class="liv-node-circle">💰</div>
-<div class="liv-node-title">(10% payment*)</div>
-<div class="liv-node-sub">Book a renovation</div>
-</div>
-<div class="liv-node-arrow">→</div>
-<div class="liv-journey-node">
-<div class="liv-node-circle">🎨</div>
-<div class="liv-node-title">(60% payment)</div>
-<div class="liv-node-sub">Execution begins</div>
-</div>
-<div class="liv-node-arrow">→</div>
-<div class="liv-journey-node">
-<div class="liv-node-circle">📋</div>
-<div class="liv-node-title">(100% payment)</div>
-<div class="liv-node-sub">Final installations</div>
-</div>
-<div class="liv-node-arrow">→</div>
-<div class="liv-journey-node">
-<div class="liv-node-circle">🏡</div>
-<div class="liv-node-title">Move in and enjoy!</div>
-<div class="liv-node-sub">Turnkey completion</div>
-</div>
-</div>
-</div>
-""", unsafe_allow_html=True)
-
-    journey_btn_col1, journey_btn_col2, journey_btn_col3 = st.columns([1, 1.4, 1])
-    with journey_btn_col2:
-        if st.button("✨ BOOK FREE CONSULTATION & LAUNCH STUDIO", type="primary", use_container_width=True):
-            st.session_state.logged_in = True
-            st.session_state.user = {"full_name": "Ar. Sanjana Hoskote", "role": "Professional Architect", "city": "Bangalore", "id": 1}
-            st.rerun()
-
-    # -------------------------------------------------------------
-    # 6. DOWNLOAD CONTRACTOR BOQ SPECIFICATION SPLIT BANNER
-    # -------------------------------------------------------------
-    guide_col_img, guide_col_text = st.columns([1, 1.2], gap="large")
-    with guide_col_img:
-        st.markdown("""
-<div class="liv-guide-image-col" style="background-image: url('https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1000&q=80');">
-</div>
-""", unsafe_allow_html=True)
-    with guide_col_text:
-        st.markdown("""
-<div class="liv-guide-content-col" style="padding: 10px 0;">
-<div class="eyebrow-tag" style="color: #B45309;">OFFICIAL SPECIFICATION DOWNLOAD</div>
-<h2 class="liv-guide-h2">Download certified contractor BoQ specification</h2>
-<p class="liv-guide-p">
-Don't start your renovation without verified Indian market material rates, labor hours, and certified contractor specifications! Download our complete itemized BoQ report ready for tenders.
-</p>
-</div>
-""", unsafe_allow_html=True)
-        boq_path = os.path.join(BASE_DIR, "contractor_boq_report.html")
-        boq_content = ""
-        if os.path.exists(boq_path):
-            try:
-                with open(boq_path, "r", encoding="utf-8") as f:
-                    boq_content = f.read()
-            except Exception:
-                boq_content = "<!-- BoQ Report -->"
-        if boq_content:
-            st.download_button(
-                label="📥 DOWNLOAD NOW (Contractor BoQ Report)",
-                data=boq_content,
-                file_name="AI_GLAZE_Contractor_BoQ_Report.html",
-                mime="text/html",
-                type="primary",
-                use_container_width=True
-            )
-
-    # -------------------------------------------------------------
-    # 7. ARCHITECTURAL STUDIO FOOTER
-    # -------------------------------------------------------------
+    # Compact Studio Footer on Login Page
     st.markdown("""
 <div class="liv-footer-wrap">
 <div class="liv-footer-top">
 <div>
 <div class="liv-footer-brand-title">AI-GLAZE STUDIO</div>
 <div class="liv-footer-brand-sub">
-Autonomous Spatial Perception, Generative Interior Architecture & Real Material Intelligence Platform.
-<br><br>
-<strong>Department of AI & Machine Learning</strong><br>
-MVJ College of Engineering, Near ITPB, Channasandra, Bangalore - 560067.<br>
-Visvesvaraya Technological University (VTU) Final Year Capstone Project.
+Autonomous Spatial Perception, Generative Interior Architecture & Real Material Intelligence Platform.<br>
+Department of AI & Machine Learning • MVJ College of Engineering, Bangalore.
 </div>
 </div>
 <div>
-<div style="font-size: 0.92rem; font-weight: 700; color: #FAF8F5; margin-bottom: 8px;">ACADEMIC SUPERVISION & CREDITS</div>
+<div style="font-size: 0.88rem; font-weight: 700; color: #FAF8F5; margin-bottom: 6px;">ACADEMIC SUPERVISION & TEAM</div>
 <div class="liv-footer-credits">
-<strong>Project Guide:</strong> Prof. Ankita Mishra (Assistant Professor, Dept of AI & ML)<br><br>
-<strong>Engineering Team:</strong><br>
-• Ar. Sanjana Hoskote (1MJ24AI024) — Project Lead & CV Lead<br>
-• Akshata A Kalmud (1MJ24AI005) — Frontend & Spatial Layout Lead (Pillar 1)<br>
-• C Yuvashree (1MJ24AI014) — Data & Product Retrieval Lead (Pillar 3)<br>
-• Anjana R (1MJ24AI008) — Cost Engineering & AI Reasoning Lead (Pillars 4 & 6)
+<strong>Guide:</strong> Prof. Ankita Mishra &nbsp;|&nbsp; <strong>Team:</strong> K M Sanjana, Akshata A Kalmud, C Yuvashree, Anjana R
 </div>
 </div>
 </div>
 <div class="liv-footer-bottom-bar">
-<span>© 2026 AI-GLAZE Studio. VTU Capstone Project. All rights reserved.</span>
-<span>Bangalore, Karnataka, India</span>
+<span>© 2026 AI-GLAZE Studio. VTU Capstone Project.</span>
+<span>Sign in above to open the Features Hub</span>
 </div>
 </div>
 """, unsafe_allow_html=True)
@@ -1702,7 +1821,7 @@ Visvesvaraya Technological University (VTU) Final Year Capstone Project.
 
 user = st.session_state.user or {
 
-    "full_name": "Ar. Sanjana Hoskote", "role": "Professional Architect", "city": "Bangalore", "id": 1
+    "full_name": "Ar. K M Sanjana", "role": "Professional Architect", "city": "Bangalore", "id": 1
 
 }
 
@@ -1716,7 +1835,7 @@ st.markdown(f"""
 <div>
 <div style="font-weight: 700; font-size: 1.02rem; color: #1C1917;">
 {user['full_name']} &nbsp;
-<span style="font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #F5EFEB; color: #854D0E; border: 1px solid rgba(133, 77, 14, 0.2);">
+<span style="font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #FDF2F5; color: #9D3B59; border: 1px solid rgba(222, 110, 141, 0.3);">
 🏷️ {user['role']}
 </span>
 </div>
@@ -1814,249 +1933,237 @@ if "fp_facing" not in st.session_state:
     st.session_state.fp_facing = "North"
 
 if "fp_typology" not in st.session_state:
-    st.session_state.fp_typology = "2BHK" 
+    st.session_state.fp_typology = "2BHK"
+
+if "selected_style" not in st.session_state:
+    st.session_state.selected_style = "Scandinavian Minimalist"
+
+if "budget_inr" not in st.session_state:
+    st.session_state.budget_inr = 150000
+
+if "ceiling_height" not in st.session_state:
+    st.session_state.ceiling_height = 9.5
+
+selected_style = st.session_state.selected_style
+budget_inr = st.session_state.budget_inr
+ceiling_height = st.session_state.ceiling_height
 
 # =====================================================================
 
-# 4. SIDEBAR CONTROLS & INDIAN RUPEE (₹) BUDGET
+# 4. CLEAN APP NAVIGATION SIDEBAR & ACTIVE WORKSPACE STATUS
 
 # =====================================================================
 
 with st.sidebar:
 
-    st.image("https://img.icons8.com/fluency/96/interior.png", width=64)
+    st.markdown(f"""
+<div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+<div style="width: 42px; height: 42px; border-radius: 12px; background: #1C1917; color: #FAF8F5; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">🏡</div>
+<div>
+<div style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.25rem; color: #1C1917; line-height: 1.1;">AI-GLAZE</div>
+<div style="font-size: 0.72rem; font-weight: 600; color: #78716C; text-transform: uppercase; letter-spacing: 1px;">Architecture Studio</div>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid rgba(28, 25, 23, 0.08); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;">
+<div style="font-weight: 700; font-size: 0.90rem; color: #1C1917;">{user['full_name']}</div>
+<div style="font-size: 0.76rem; color: #57534E;">🏷️ {user['role']} • 📍 {user.get('city', 'Bangalore')}</div>
+</div>
+""", unsafe_allow_html=True)
 
-    st.markdown("### 🎛️ Design Configuration")
+    st.markdown("#### 🧭 Navigation")
 
-    st.caption(f"Active Profile: **{user['full_name']}** ({user['role']})")
+    nav_items = [
+        ("hub", "🏠 Features Hub"),
+        ("floorplan", "📐 Floorplan & Vastu CAD"),
+        ("vision", "🔬 AI Vision & Spatial HUD"),
+        ("redesign", "🛋️ Redesign & Material Swap"),
+        ("sourcing", "🛒 Furniture & Sourcing"),
+        ("boq", "📄 Contractor BoQ & Advisor"),
+        ("portfolio", "📁 My Saved Portfolio"),
+    ]
+    curr_nav = st.session_state.get("active_feature", "hub")
+    for nav_key, nav_label in nav_items:
+        btn_type = "primary" if curr_nav == nav_key else "secondary"
+        if st.button(nav_label, type=btn_type, use_container_width=True, key=f"nav_sb_{nav_key}"):
+            st.session_state.active_feature = nav_key
+            st.rerun()
 
-    if st.button("🚪 Sign Out", use_container_width=True):
+    st.markdown("---")
+    st.markdown("#### 📊 Active Workspace Status")
+
+    _room_path = st.session_state.get("current_image_path")
+    _room_lbl = os.path.basename(_room_path) if _room_path and os.path.exists(_room_path) else "None selected"
+
+    _fp_obj = st.session_state.get("floorplan_data")
+    if _fp_obj:
+        _fp_sb = _fp_obj.get("setbacks_data", {})
+        _fp_w = int(float(_fp_obj.get("plot_width", _fp_sb.get("plot_width", st.session_state.fp_plot_w))))
+        _fp_l = int(float(_fp_obj.get("plot_length", _fp_sb.get("plot_length", st.session_state.fp_plot_l))))
+        _fp_lbl = f"{_fp_obj.get('typology', st.session_state.fp_typology)} ({_fp_w}×{_fp_l} ft)"
+    else:
+        _fp_lbl = "Not generated yet"
+
+    _saved_cnt = 0
+    if AUTH_AVAILABLE:
+        try:
+            _saved_cnt = len(auth_manager.get_user_projects(user["id"]) or [])
+        except Exception:
+            _saved_cnt = 0
+
+    st.markdown(f"""
+<div style="background: #FFFFFF; border: 1px solid rgba(28, 25, 23, 0.08); border-radius: 12px; padding: 10px 12px; font-size: 0.80rem; line-height: 1.6; color: #1C1917; margin-bottom: 12px;">
+<div>📷 <strong>Room:</strong> <span style="color: #57534E;">{_room_lbl}</span></div>
+<div>📐 <strong>Floorplan:</strong> <span style="color: #57534E;">{_fp_lbl}</span></div>
+<div>📁 <strong>Saved Projects:</strong> <span style="color: #C65575; font-weight: 700;">{_saved_cnt}</span></div>
+</div>
+""", unsafe_allow_html=True)
+
+    if st.button("🚪 Sign Out", use_container_width=True, key="sb_sign_out"):
 
         st.session_state.logged_in = False
 
         st.session_state.user = None
 
+        st.session_state.active_feature = "hub"
+
         st.rerun()
 
-    st.markdown("---")
+# =====================================================================
 
-    # 1. Interior Style Selector
-
-    st.markdown("#### 🎨 Interior Style")
-
-    style_options = [
-
-        "Scandinavian Minimalist",
-
-        "Modern Luxury",
-
-        "Industrial Warm",
-
-        "Traditional Heritage"
-
-    ]
-
-    style_descriptions = {
-
-        "Scandinavian Minimalist": "Light oak, airy spaces, clean lines & natural sunlight.",
-
-        "Modern Luxury": "Polished marble, brass accents, ambient lighting & sleek velvet.",
-
-        "Industrial Warm": "Exposed brick, iron finishes, warm Edison glows & reclaimed wood.",
-
-        "Traditional Heritage": "Intricate craftsmanship, rich teak wood & timeless royal warmth."
-
-    }
-
-    selected_style = st.selectbox(
-
-        "Select Theme Aesthetic:",
-
-        options=style_options,
-
-        index=0,
-
-        help="Defines the tone mapping and generative diffusion prompt in vision_engine.py"
-
-    )
-
-    st.caption(f"_{style_descriptions[selected_style]}_")
-
-    st.markdown("---")
-
-    # 2. Budget Allocation Slider (Indian Rupees ₹)
-
-    st.markdown("#### 💰 Budget Constraint (INR ₹)")
-
-    budget_inr = st.slider(
-
-        "Target Renovation Cap (₹):",
-
-        min_value=50000,
-
-        max_value=600000,
-
-        value=150000,
-
-        step=10000,
-
-        help="Used by the Knapsack Optimizer to swap luxury materials for budget-friendly alternatives."
-
-    )
-
-    # Dynamic Tier Evaluation (Indian market benchmarks)
-
-    if budget_inr < 100000:
-
-        tier_label = "Economy / Budget Tier"
-
-        tier_class = "tier-badge-budget"
-
-        tier_desc = "Vitrified tiles (₹65/sq.ft), acrylic emulsion & modular fabric furniture."
-
-    elif budget_inr <= 250000:
-
-        tier_label = "Mid-Range / Premium Tier"
-
-        tier_class = "tier-badge-mid"
-
-        tier_desc = "Engineered wood (₹175/sq.ft), Asian Paints Royale & solid teak accents."
-
-    else:
-
-        tier_label = "Luxury Contemporary Tier"
-
-        tier_class = "tier-badge-luxury"
-
-        tier_desc = "Italian Carrara Marble (₹380/sq.ft), velvet textures & custom chandeliers."
-
-    st.markdown(f'<div class="{tier_class}">{tier_label}</div>', unsafe_allow_html=True)
-
-    st.caption(tier_desc)
-
-    st.markdown("---")
-
-    # Ceiling Height Calibration
-
-    ceiling_height = st.slider("Ceiling Height Calibration (Feet):", 8.0, 14.0, 9.5, 0.5)
+# 5. NAVIGATION HELPERS, FEATURES HUB & DEDICATED FEATURE PAGES
 
 # =====================================================================
 
-# 5. MAIN HEADER CARD & PLATFORM TABS
 
-# =====================================================================
+def render_feature_topbar(title: str, subtitle: str = ""):
+    """Renders a clean Back-to-Features button and feature header at the top of each tool page."""
+    top_col1, top_col2 = st.columns([1.15, 4.85], vertical_alignment="center")
+    with top_col1:
+        if st.button("← Back to Features", type="secondary", use_container_width=True, key="top_back_to_hub"):
+            st.session_state.active_feature = "hub"
+            st.rerun()
+    with top_col2:
+        st.markdown(f"""
+<div style="padding-left: 8px;">
+<div style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.65rem; font-weight: 700; color: #132248; line-height: 1.15;">{title}</div>
+<div style="font-size: 0.88rem; color: #57534E; margin-top: 2px;">{subtitle}</div>
+</div>
+""", unsafe_allow_html=True)
+    st.markdown("---")
 
-st.markdown("""
 
-<div class="studio-header">
-<div class="studio-brand-group">
-<div class="brand-icon-box">🏡</div>
-<div>
-<div class="brand-title">AI-GLAZE <span class="brand-badge">ATELIER ARCHITECTURE</span></div>
-<div class="brand-tagline">Autonomous Spatial Perception, Generative Interior Architecture & Real Material Intelligence</div>
-</div>
-</div>
-<div class="studio-meta-badges">
-<div class="meta-pill"><span class="pulse-dot"></span> Studio Online</div>
-<div class="meta-pill">🇮🇳 Indian Market (INR ₹)</div>
-<div class="meta-pill">🏛️ VTU / MVJCE Capstone</div>
-</div>
-</div>
+def render_room_intake_bar(key_ns: str):
+    """Shared room photograph uploader & preset picker for Vision, Redesign, and Sourcing pages."""
+    with st.expander("📷 Active Room Photo (Upload or Switch Preset)", expanded=not bool(st.session_state.current_image_path)):
+        col_upload, col_preset = st.columns([2, 1])
+        with col_upload:
+            uploaded_file = st.file_uploader(
+                "Upload Room Photograph (JPG, PNG, JPEG)",
+                type=["jpg", "png", "jpeg"],
+                key=f"uploader_{key_ns}",
+                help="High-resolution monocular room photo taken from eye level"
+            )
+            if uploaded_file is not None:
+                uploaded_save_path = resolve_path("uploaded_room_temp.jpg")
+                img_bytes = uploaded_file.read()
+                with open(uploaded_save_path, "wb") as f:
+                    f.write(img_bytes)
+                st.session_state.current_image_path = uploaded_save_path
+        with col_preset:
+            st.markdown("**Quick Preset Spaces:**")
+            preset_labels = {
+                "real_room.jpeg": "🛋️ Scandinavian Lounge",
+                "test_room.jpg": "🏡 Modern Living Room"
+            }
+            for idx, resolved_p in enumerate(DEMO_IMAGE_CANDIDATES):
+                base_fname = os.path.basename(resolved_p)
+                btn_lbl = preset_labels.get(base_fname, f"🛋️ Preset Space ({base_fname})")
+                if st.button(btn_lbl, key=f"btn_preset_{key_ns}_{idx}", use_container_width=True):
+                    st.session_state.current_image_path = resolved_p
+                    st.rerun()
 
-<div class="editorial-hero">
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px;">
-<div style="flex: 1 1 480px; max-width: 620px;">
-<div class="eyebrow-tag">✨ AUTONOMOUS ARCHITECTURAL SYNTHESIS</div>
-<h1 class="hero-headline">Artful Living, <i>Reimagined</i> by Neural Intelligence.</h1>
-<p class="hero-subtitle">
-Transforming monocular room photos and vacant plots into geometry-locked architectural blueprints, photorealistic generative redesigns, and certified Indian contractor BoQ schedules.
-</p>
-<div class="hero-filter-dock">
-<div class="filter-item">
-<span class="filter-label">🎨 Aesthetic Theme</span>
-<span class="filter-value">Scandinavian Minimalist</span>
-</div>
-<div style="height: 28px; width: 1px; background: rgba(28, 25, 23, 0.12);"></div>
-<div class="filter-item">
-<span class="filter-label">💰 Renovation Budget</span>
-<span class="filter-value">₹1,50,000 (Tier-1 Market)</span>
-</div>
-<div style="height: 28px; width: 1px; background: rgba(28, 25, 23, 0.12);"></div>
-<div class="filter-item">
-<span class="filter-label">🏛️ Surface Target</span>
-<span class="filter-value">Italian Marble / Kajaria</span>
-</div>
-</div>
-</div>
-<div style="flex: 1 1 320px; max-width: 420px;">
-<div class="arched-image-card" style="background-image: url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80'); min-height: 320px; display: flex; align-items: flex-end; padding: 20px;">
-<div style="background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); border-radius: 14px; padding: 12px 18px; width: 100%; box-shadow: 0 4px 14px rgba(28,25,23,0.08);">
-<div style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 0.95rem; color: #1C1917;">The Modern Villa Atelier</div>
-<div style="font-size: 0.78rem; color: #78716C;">Geometry-Locked 3D Architectural Synthesis</div>
-</div>
-</div>
-</div>
-</div>
-<div class="trust-strip">
-<div class="trust-strip-item">🏛️ <strong>MVJCE Department of AI & ML</strong></div>
-<div style="color: #D6D3D1;">•</div>
-<div class="trust-strip-item">📐 <strong>ControlNet Geometry Locking</strong></div>
-<div style="color: #D6D3D1;">•</div>
-<div class="trust-strip-item">💰 <strong>100% Indian Market BoQ (INR ₹)</strong></div>
-<div style="color: #D6D3D1;">•</div>
-<div class="trust-strip-item">⚡ <strong>Sub-Second Local Tensor Engine</strong></div>
-<div style="color: #D6D3D1;">•</div>
-<div class="trust-strip-item">⭐ <strong>4.9 Architect Rating</strong></div>
-</div>
-</div>
+    curr = st.session_state.current_image_path
+    if not curr or not os.path.exists(curr):
+        st.warning("Please upload a room photograph or select a preset demo above to continue.")
+        return None
+    return curr
 
-<div style="margin-top: 10px; margin-bottom: 24px;">
-<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
-<h3 style="font-family: 'Playfair Display', serif; font-size: 1.45rem; font-weight: 700; margin: 0; color: #1C1917;">Curated Architectural Materials & Finishes</h3>
-<span style="font-size: 0.82rem; color: #78716C; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Verified Indian Supplier SKUs</span>
-</div>
-<div class="collection-grid">
-<div class="collection-card" style="background: linear-gradient(145deg, #1E2238 0%, #2A3152 100%);">
-<div style="font-size: 1.8rem; margin-bottom: 8px;">🏛️</div>
-<div class="collection-card-title">Carrara Marble</div>
-<div class="collection-card-rate">₹380 / sq.ft</div>
-<div class="collection-card-desc">Italian pearl-white luxury slab with organic veining.</div>
-</div>
-<div class="collection-card" style="background: linear-gradient(145deg, #B25E43 0%, #D47A5D 100%);">
-<div style="font-size: 1.8rem; margin-bottom: 8px;">🧱</div>
-<div class="collection-card-title">Kajaria Vitrified</div>
-<div class="collection-card-rate">₹75 / sq.ft</div>
-<div class="collection-card-desc">High-gloss porcelain 1200×600mm laser-cut tiles.</div>
-</div>
-<div class="collection-card" style="background: linear-gradient(145deg, #C28E46 0%, #D9A862 100%);">
-<div style="font-size: 1.8rem; margin-bottom: 8px;">🪵</div>
-<div class="collection-card-title">Action TESA Oak</div>
-<div class="collection-card-rate">₹175 / sq.ft</div>
-<div class="collection-card-desc">Engineered warm honey-golden oak planks.</div>
-</div>
-<div class="collection-card" style="background: linear-gradient(145deg, #2D3A30 0%, #3D4E42 100%);">
-<div style="font-size: 1.8rem; margin-bottom: 8px;">🎨</div>
-<div class="collection-card-title">Royale Velvet</div>
-<div class="collection-card-rate">₹28 / sq.ft</div>
-<div class="collection-card-desc">Asian Paints washable luxury velvet sheen emulsion.</div>
-</div>
-</div>
+
+def render_save_portfolio_box(key_ns: str, current_img: str):
+    """Renders a compact Save-to-Portfolio card on design and sourcing pages."""
+    st.markdown("---")
+    st.markdown('<div class="section-title"><span class="step-badge">Save</span> Store Session in Client Portfolio</div>', unsafe_allow_html=True)
+    save_col_name, save_col_btn = st.columns([3, 1])
+    with save_col_name:
+        save_p_name = st.text_input("Project Name:", value=f"Living Room Design - {selected_style}", key=f"save_name_{key_ns}")
+    with save_col_btn:
+        st.write("")
+        st.write("")
+        if st.button("💾 Save to Portfolio", type="primary", use_container_width=True, key=f"btn_save_port_{key_ns}"):
+            if AUTH_AVAILABLE:
+                saved_boq = st.session_state.get("active_boq") or {}
+                saved_fin = saved_boq.get("financial_summary", {})
+                saved_dims = saved_boq.get("dimensions", {})
+                pid = auth_manager.save_user_project(
+                    user_id=user["id"],
+                    project_name=save_p_name,
+                    style=selected_style,
+                    budget=float(saved_fin.get("budget_cap", budget_inr)),
+                    grand_total=float(saved_fin.get("grand_total", 119342.20)),
+                    floor_sqft=float(saved_dims.get("floor_sqft", 140.3)),
+                    wall_sqft=float(saved_dims.get("wall_sqft", 405.3)),
+                    boq_data=saved_boq or {"status": "Within Budget"},
+                    image_path=st.session_state.redesign_path or current_img
+                )
+                st.success(f"Project '{save_p_name}' saved to SQLite portfolio (Project ID: #{pid})!")
+            else:
+                st.error("Database connection unavailable.")
+
+
+active_page = st.session_state.get("active_feature", "hub")
+
+if active_page == "hub":
+    st.markdown("""
+<div style="margin: 6px 0 22px 0;">
+<div class="eyebrow-tag" style="margin-bottom: 4px;">✨ WORKSPACE DIRECTORY</div>
+<h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: 2.05rem; font-weight: 700; color: #132248; margin: 0;">Select a Feature to Get Started</h2>
+<p style="font-size: 0.96rem; color: #57534E; margin-top: 6px; margin-bottom: 0;">Each tool opens in its own dedicated workspace. Use <strong>← Back to Features</strong> anytime to return here.</p>
 </div>
 """, unsafe_allow_html=True)
 
-# Main Navigation Tabs (Including My Saved Portfolio!)
+    feature_cards = [
+        ("floorplan", "📐", "Pillar 1 • Floorplan & Vastu", "Plot-to-Floorplan & Vastu CAD", "Generate BBMP/NBC setback-compliant, Vastu-scored 2D CAD blueprints from plot dimensions.", "Open Floorplan Planner →"),
+        ("vision", "🔬", "Pillar 2 • Neural Perception", "AI Vision & Spatial HUD", "Inspect Depth Anything V2 heatmaps, Canny structural wireframes, and floor/wall area metrics.", "Open Vision HUD →"),
+        ("redesign", "🛋️", "Pillar 2 • Generative Synthesis", "Room Redesign & Material Swap", "Restyle full rooms or inpaint floors and walls with Carrara Marble, Kajaria Tiles, Oak & Royale.", "Open Redesign Studio →"),
+        ("sourcing", "🛒", "Pillars 2 & 3 • Catalog Search", "Furniture Detection & Sourcing", "Detect furniture with YOLOv8, run SigLIP visual search, and view Indian supplier links & savings.", "Open Product Sourcing →"),
+        ("boq", "📄", "Pillars 4 & 6 • Cost & AI", "Contractor BoQ & Budget Advisor", "Compute itemized INR estimates with 18% GST, engineering rationale, and smart budget cuts.", "Open BoQ & Advisor →"),
+        ("portfolio", "📁", "SQLite History", "My Saved Portfolio", "Browse your saved floorplans, interior redesign concepts, area specs, and cost estimates.", "Open Saved Portfolio →"),
+    ]
 
-tab_floorplan, tab_workspace, tab_portfolio, tab_contractor_report = st.tabs([
-    "📐 Plot-to-Floorplan (Pillar 1)",
-    "🛋️ Spatial Design Studio", 
-    "📁 My Saved Portfolio", 
-    "📄 Contractor BoQ Document"
-])
+    for row_idx in range(0, len(feature_cards), 3):
+        cols = st.columns(3, gap="medium")
+        for col_offset, (f_key, f_icon, f_pill, f_title, f_desc, f_btn) in enumerate(feature_cards[row_idx:row_idx + 3]):
+            with cols[col_offset]:
+                st.markdown(f"""
+<div class="feature-hub-card">
+<div>
+<div class="feature-hub-icon">{f_icon}</div>
+<span class="feature-hub-pill">{f_pill}</span>
+<div class="feature-hub-title">{f_title}</div>
+<div class="feature-hub-desc">{f_desc}</div>
+</div>
+</div>
+""", unsafe_allow_html=True)
+                if st.button(f_btn, type="primary", use_container_width=True, key=f"hub_open_{f_key}"):
+                    st.session_state.active_feature = f_key
+                    st.rerun()
+        st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
 # =====================================================================
-# TAB 1: CLIENT-DRIVEN PLOT-TO-FLOORPLAN & VASTU CAD BLUEPRINT (PILLAR 1)
+# PAGE 1: CLIENT-DRIVEN PLOT-TO-FLOORPLAN & VASTU CAD BLUEPRINT (PILLAR 1)
 # =====================================================================
-with tab_floorplan:
+elif active_page == "floorplan":
+    render_feature_topbar("📐 Plot-to-Floorplan & Vastu CAD", "Generate municipal setback-compliant, Vastu-optimized 2D architectural blueprints.")
     st.markdown('<div class="section-title"><span class="step-badge">Pillar 1</span> Client-Driven Plot-to-Floorplan Generator & Vastu CAD Engine</div>', unsafe_allow_html=True)
     st.caption("Enter empty plot dimensions, road orientation, and client room wishlist to generate a municipal-compliant, Vastu-optimized 2D architectural blueprint with real dimensions & door swings.")
 
@@ -2283,11 +2390,13 @@ with tab_floorplan:
 
 # =====================================================================
 
-# TAB 2: MY SAVED PORTFOLIO (PERSISTENT SQLITE STORAGE)
+# PAGE 6: MY SAVED PORTFOLIO (PERSISTENT SQLITE STORAGE)
 
 # =====================================================================
 
-with tab_portfolio:
+elif active_page == "portfolio":
+
+    render_feature_topbar("📁 My Saved Portfolio", "Browse saved blueprints, room concepts, and cost estimates stored in SQLite.")
 
     st.markdown('<div class="section-title">📁 Client Design Portfolio & Project History</div>', unsafe_allow_html=True)
 
@@ -2335,11 +2444,13 @@ with tab_portfolio:
 
 # =====================================================================
 
-# TAB 3: CONTRACTOR BOQ DOCUMENT PREVIEW & DOWNLOAD
+# PAGE 5: CONTRACTOR BOQ DOCUMENT PREVIEW & DOWNLOAD
 
 # =====================================================================
 
-with tab_contractor_report:
+elif active_page == "boq":
+
+    render_feature_topbar("📄 Contractor BoQ & Budget Advisor", "Indian market itemized Bills of Quantities (INR ₹ + 18% GST), climate reasoning, and smart cost cuts.")
 
     st.markdown('<div class="section-title">📄 Contractor Specification Sheet, 18% GST BoQ & Architectural Reasoning</div>', unsafe_allow_html=True)
 
@@ -2401,6 +2512,15 @@ with tab_contractor_report:
 
                 cfg_c4.metric("Scanned Floor Area", f"{carpet_sqft:,.1f} sq.ft")
 
+                budget_inr = st.slider(
+                    "Target Renovation Cap (₹):",
+                    min_value=50000,
+                    max_value=600000,
+                    value=int(st.session_state.budget_inr),
+                    step=10000,
+                    key="boq_budget_slider",
+                )
+                st.session_state.budget_inr = budget_inr
                 boq_budget_cap = float(budget_inr)
 
             mat_c1, mat_c2, mat_c3, mat_c4 = st.columns(4)
@@ -2699,79 +2819,19 @@ with tab_contractor_report:
 
 # =====================================================================
 
-# TAB 1: SPATIAL DESIGN STUDIO (MAIN INTERACTION)
+# PAGE 2: AI VISION & SPATIAL PERCEPTION HUD
 
 # =====================================================================
 
-with tab_workspace:
+elif active_page == "vision":
 
-    # -------------------------------------------------------------
+    render_feature_topbar("🔬 AI Vision & Spatial Perception", "Expose Depth Anything V2 heatmaps, Canny structural wireframes, and room area metrics.")
 
-    # 5.1 Image Intake
+    current_img = render_room_intake_bar("vision")
 
-    # -------------------------------------------------------------
-
-    st.markdown('<div class="section-title"><span class="step-badge">1</span> Room Imagery Intake & Spatial Preprocessing</div>', unsafe_allow_html=True)
-
-    col_upload, col_preset = st.columns([2, 1])
-
-    with col_upload:
-
-        uploaded_file = st.file_uploader(
-
-            "Upload Room Photograph (JPG, PNG, JPEG)", 
-
-            type=["jpg", "png", "jpeg"],
-
-            help="High-resolution monocular room photo taken from eye level"
-
-        )
-
-        if uploaded_file is not None:
-
-            uploaded_save_path = resolve_path("uploaded_room_temp.jpg")
-
-            img_bytes = uploaded_file.read()
-
-            with open(uploaded_save_path, "wb") as f:
-
-                f.write(img_bytes)
-
-            st.session_state.current_image_path = uploaded_save_path
-
-    with col_preset:
-
-        st.markdown("**Quick Preset Spaces:**")
-
-        preset_labels = {
-
-            "real_room.jpeg": "🛋️ Scandinavian Lounge",
-
-            "test_room.jpg": "🏡 Modern Living Room"
-
-        }
-
-        for idx, resolved_p in enumerate(DEMO_IMAGE_CANDIDATES):
-
-            base_fname = os.path.basename(resolved_p)
-
-            btn_lbl = preset_labels.get(base_fname, f"🛋️ Preset Space ({base_fname})")
-
-            if st.button(btn_lbl, key=f"btn_preset_{idx}", use_container_width=True):
-
-                st.session_state.current_image_path = resolved_p
-
-                st.rerun()
-
-    current_img = st.session_state.current_image_path
-
-    if not current_img or not os.path.exists(current_img):
-
-        st.warning("Please upload a room photograph or select a preset demo above to continue.")
+    if not current_img:
 
         st.stop()
-
-    st.markdown("---")
 
     # -------------------------------------------------------------
 
@@ -2779,9 +2839,9 @@ with tab_workspace:
 
     # -------------------------------------------------------------
 
-    st.markdown('<div class="section-title"><span class="step-badge">2</span> Spatial Perception & Neural Vision HUD</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title"><span class="step-badge">Vision</span> Spatial Perception & Neural Vision HUD</div>', unsafe_allow_html=True)
 
-    vision_toggle_col, _ = st.columns([2, 2])
+    vision_toggle_col, ceil_col = st.columns([1.2, 1])
 
     with vision_toggle_col:
 
@@ -2789,11 +2849,26 @@ with tab_workspace:
 
             "🔬 Enable AI Vision Mode (Expose CV Brain)", 
 
-            value=False,
+            value=True,
 
             help="Toggles between normal photography and internal computer vision neural heatmaps + structural edge lines."
 
         )
+
+    with ceil_col:
+
+        new_ceil = st.slider(
+            "Ceiling Height Calibration (Feet):",
+            8.0,
+            14.0,
+            float(st.session_state.ceiling_height),
+            0.5,
+            key="vision_ceiling_slider",
+        )
+        if new_ceil != st.session_state.ceiling_height:
+            st.session_state.ceiling_height = new_ceil
+            st.session_state.spatial_metrics = None
+        ceiling_height = st.session_state.ceiling_height
 
     if ai_vision_mode:
 
@@ -2905,15 +2980,23 @@ with tab_workspace:
 
         st.image(current_img, caption="Input Room Photo (Flip 'AI Vision Mode' toggle above to reveal depth & edge maps)", use_container_width=True)
 
-    st.markdown("---")
+# =====================================================================
 
-    # -------------------------------------------------------------
+# PAGE 3: ROOM REDESIGN & MAGIC WAND MATERIAL SWAP
 
-    # 5.3 Showstopper #1: Redesign & Inpainting
+# =====================================================================
 
-    # -------------------------------------------------------------
+elif active_page == "redesign":
 
-    st.markdown('<div class="section-title"><span class="step-badge">3</span> Architecture-Conditioned Redesign & Magic Wand Inpainting</div>', unsafe_allow_html=True)
+    render_feature_topbar("🛋️ Room Redesign & Material Swap", "Restyle your interior theme or swap wall & floor surfaces while locking room geometry.")
+
+    current_img = render_room_intake_bar("redesign")
+
+    if not current_img:
+
+        st.stop()
+
+    st.markdown('<div class="section-title"><span class="step-badge">Design</span> Architecture-Conditioned Redesign & Magic Wand Inpainting</div>', unsafe_allow_html=True)
 
     st.caption("ControlNet locks the room geometry while localized inpainting swaps target surface materials on demand.")
 
@@ -2923,7 +3006,28 @@ with tab_workspace:
 
         st.markdown("#### Full Theme Synthesis")
 
-        st.write(f"Target Aesthetic: **{selected_style}**")
+        style_options = [
+            "Scandinavian Minimalist",
+            "Modern Luxury",
+            "Industrial Warm",
+            "Traditional Heritage",
+        ]
+        style_descriptions = {
+            "Scandinavian Minimalist": "Light oak, airy spaces, clean lines & natural sunlight.",
+            "Modern Luxury": "Polished marble, brass accents, ambient lighting & sleek velvet.",
+            "Industrial Warm": "Exposed brick, iron finishes, warm Edison glows & reclaimed wood.",
+            "Traditional Heritage": "Intricate craftsmanship, rich teak wood & timeless royal warmth.",
+        }
+        curr_style_idx = style_options.index(st.session_state.selected_style) if st.session_state.selected_style in style_options else 0
+        selected_style = st.selectbox(
+            "Select Theme Aesthetic:",
+            options=style_options,
+            index=curr_style_idx,
+            key="redesign_style_select",
+            help="Defines the tone mapping and generative diffusion prompt in vision_engine.py",
+        )
+        st.session_state.selected_style = selected_style
+        st.caption(f"_{style_descriptions[selected_style]}_")
 
         if st.button("🪄 Generate Interior Redesign", type="primary", use_container_width=True):
 
@@ -2992,6 +3096,13 @@ with tab_workspace:
 
 
 """, unsafe_allow_html=True)
+
+        _mat_mgr, _mat_records = get_catalog_records()
+        _matched_mat = match_material_catalog_item(new_material, _mat_records)
+        if _matched_mat:
+            st.caption(f"🏪 **Verified Catalog Supplier:** {_matched_mat.get('supplier', 'Bangalore Dealer')} (`{_matched_mat.get('id')}`)")
+            if _matched_mat.get("url"):
+                st.link_button(f"🛒 Open {_matched_mat.get('name')} Supplier", _matched_mat["url"], use_container_width=True)
 
         if st.button("✨ Inpaint Surface Only", use_container_width=True):
 
@@ -3089,15 +3200,40 @@ with tab_workspace:
 
                     st.info("Click 'Generate Redesign' or 'Inpaint Surface' to see comparison.")
 
-    st.markdown("---")
+    render_save_portfolio_box("redesign", current_img)
 
-    # -------------------------------------------------------------
+# =====================================================================
 
-    # 5.4 Showstopper #4: YOLOv8 Furniture Detection & Pins
+# PAGE 4: FURNITURE DETECTION & INDIAN PRODUCT SOURCING
 
-    # -------------------------------------------------------------
+# =====================================================================
 
-    st.markdown('<div class="section-title"><span class="step-badge">4</span> YOLOv8 Furniture Localization & Spatial Pins</div>', unsafe_allow_html=True)
+elif active_page == "sourcing":
+
+    render_feature_topbar("🛒 Furniture Detection & Indian Sourcing", "Detect furniture with YOLOv8, search Indian supplier catalogs via SigLIP, and compare cheaper swaps.")
+
+    current_img = render_room_intake_bar("sourcing")
+
+    if not current_img:
+
+        st.stop()
+
+    st.markdown('<div class="section-title"><span class="step-badge">YOLO</span> YOLOv8 Furniture Localization & Spatial Pins</div>', unsafe_allow_html=True)
+
+    src_b_col1, src_b_col2 = st.columns([2, 1], vertical_alignment="center")
+    with src_b_col1:
+        budget_inr = st.slider(
+            "Target Budget Tier Filter (₹):",
+            min_value=50000,
+            max_value=600000,
+            value=int(st.session_state.budget_inr),
+            step=10000,
+            key="sourcing_budget_slider",
+        )
+        st.session_state.budget_inr = budget_inr
+    with src_b_col2:
+        _t_badge = ("Economy / Budget Tier", "tier-badge-budget") if budget_inr < 100000 else (("Mid-Range / Premium Tier", "tier-badge-mid") if budget_inr <= 250000 else ("Luxury Contemporary Tier", "tier-badge-luxury"))
+        st.markdown(f'<div class="{_t_badge[1]}" style="margin-top: 12px;">{_t_badge[0]}</div>', unsafe_allow_html=True)
 
     if st.button("📍 Detect Furniture Objects & Interactive Pins", use_container_width=True):
 
@@ -3127,9 +3263,11 @@ with tab_workspace:
 
     with det_col_table:
 
-        st.markdown("#### 📋 Detected Spatial Inventory")
+        st.markdown("#### 📋 Detected Spatial Inventory & Sourcing")
 
         items = st.session_state.detected_objects
+        cat_mgr, cat_records = get_catalog_records()
+        active_tier_key = "budget" if budget_inr < 100000 else ("mid" if budget_inr <= 250000 else "luxury")
 
         if items and len(items) > 0:
 
@@ -3140,18 +3278,25 @@ with tab_workspace:
                 pin_x, pin_y = obj.get("pin", (0, 0))
 
                 conf = obj.get("confidence", 0.0)
+                lbl = obj.get("label", "Unknown")
+                top_matches = match_catalog_for_label(lbl, active_tier_key, cat_records, top_k=1)
+                if top_matches:
+                    m_prod = top_matches[0]
+                    source_str = f"{m_prod['name']} (₹{float(m_prod['price']):,.0f})"
+                else:
+                    source_str = "Catalog Match Ready"
 
                 table_rows.append({
 
                     "Pin": f"📍 {i}",
 
-                    "Item": obj.get("label", "Unknown"),
+                    "Item": lbl,
 
                     "Confidence": f"{int(conf * 100)}%",
 
                     "Pin Coordinates": f"({pin_x}, {pin_y})",
 
-                    "Status": "Sourced via Kajaria / Urban Ladder"
+                    "Matched Indian SKU": source_str
 
                 })
 
@@ -3161,87 +3306,105 @@ with tab_workspace:
 
             st.info("Click 'Detect Furniture Objects' above to run YOLOv8 on this space.")
 
+    # -------------------------------------------------------------
+    # 5.4b Pillar 3: Indian Product Catalog & Visual Sourcing
+    # -------------------------------------------------------------
     st.markdown("---")
+    st.markdown('<div class="section-title"><span class="step-badge">Pillar 3</span> Indian Product Sourcing & Visual Catalog Search</div>', unsafe_allow_html=True)
+    st.caption("Matches detected room objects and surface materials to verified Bangalore suppliers (`catalog_manager`) with SigLIP cheaper-alternative optimization.")
 
-    # -------------------------------------------------------------
+    cat_mgr, cat_records = get_catalog_records()
+    active_tier_key = "budget" if budget_inr < 100000 else ("mid" if budget_inr <= 250000 else "luxury")
 
-    # 5.5 Portfolio Save Action
+    if not cat_records:
+        st.warning("Catalog records unavailable. Ensure `catalog_manager/data/catalog.csv` or `catalog.db` exists.")
+    else:
+        items = st.session_state.detected_objects
+        p3_tab_match, p3_tab_siglip, p3_tab_browse = st.tabs([
+            "🎯 Matched Room Products",
+            "🔍 SigLIP Visual Crop Search",
+            f"🛒 Full Indian Catalog ({len(cat_records)} SKUs)",
+        ])
 
-    # -------------------------------------------------------------
-
-    st.markdown('<div class="section-title"><span class="step-badge">5</span> Save Project to Persistent Portfolio</div>', unsafe_allow_html=True)
-
-    st.markdown("""
-
-
-<div class="glass-card" style="padding: 22px 24px; margin-top: 10px;">
-
-<div style="font-weight: 700; color: #1C1917; font-size: 1.05rem; margin-bottom: 4px;">
-
-💼 Store Session in Architect & Client Portfolio
-
-</div>
-
-<div style="font-size: 0.85rem; color: #78716C; margin-bottom: 16px;">
-
-Saves high-resolution synthesis renders, localized inpaint maps, YOLO inventory, and BoQ calculations to your SQLite project history.
-
-</div>
-
-</div>
-
-
-""", unsafe_allow_html=True)
-
-    save_col_name, save_col_btn = st.columns([3, 1])
-
-    with save_col_name:
-
-        save_p_name = st.text_input("Project Name:", value=f"Living Room Design - {selected_style}")
-
-    with save_col_btn:
-
-        st.write("") # spacing
-
-        st.write("")
-
-        if st.button("💾 Save to Portfolio", type="primary", use_container_width=True):
-
-            if AUTH_AVAILABLE:
-
-                saved_boq = st.session_state.get("active_boq") or {}
-
-                saved_fin = saved_boq.get("financial_summary", {})
-
-                saved_dims = saved_boq.get("dimensions", {})
-
-                pid = auth_manager.save_user_project(
-
-                    user_id=user["id"],
-
-                    project_name=save_p_name,
-
-                    style=selected_style,
-
-                    budget=float(saved_fin.get("budget_cap", budget_inr)),
-
-                    grand_total=float(saved_fin.get("grand_total", 119342.20)),
-
-                    floor_sqft=float(saved_dims.get("floor_sqft", 140.3)),
-
-                    wall_sqft=float(saved_dims.get("wall_sqft", 405.3)),
-
-                    boq_data=saved_boq or {"status": "Within Budget"},
-
-                    image_path=st.session_state.redesign_path or current_img
-
-                )
-
-                st.success(f"Project '{save_p_name}' successfully saved to SQLite database (Project ID: #{pid})!")
-
+        with p3_tab_match:
+            if items and len(items) > 0:
+                st.markdown(f"**Recommended Sourcing Matches (Aligned to `{active_tier_key.upper()}` Tier):**")
+                seen_ids = set()
+                matched_cards = []
+                for obj in items:
+                    for cand in match_catalog_for_label(obj.get("label", ""), active_tier_key, cat_records, top_k=2):
+                        if cand["id"] not in seen_ids:
+                            seen_ids.add(cand["id"])
+                            matched_cards.append(cand)
+                matched_cards = matched_cards[:3]
+                if matched_cards:
+                    m_cols = st.columns(len(matched_cards))
+                    for idx, prod in enumerate(matched_cards):
+                        with m_cols[idx]:
+                            render_catalog_card(prod, mgr=cat_mgr, show_alternatives=True, key_prefix=f"det_{idx}")
             else:
+                st.info("Click **📍 Detect Furniture Objects & Interactive Pins** above to automatically match detected items to Indian suppliers.")
 
-                st.error("Database connection unavailable.")
+        with p3_tab_siglip:
+            if cat_mgr is None:
+                st.info("SigLIP vector index (`catalog.db`) is offline; browse the Full Indian Catalog tab instead.")
+            elif not items or len(items) == 0:
+                st.info("Run **📍 Detect Furniture Objects & Interactive Pins** above first so you can pick a detected item to visually search.")
+            else:
+                st.caption("Crops the exact detected bounding box from your uploaded photo and runs cosine-similarity search against `catalog.db` embeddings.")
+                obj_labels = [f"📍 {idx + 1}: {o.get('label', 'Item')} ({int(o.get('confidence', 0) * 100)}%)" for idx, o in enumerate(items)]
+                sel_obj_idx = st.selectbox("Select Detected Furniture Pin:", range(len(items)), format_func=lambda idx: obj_labels[idx], key="siglip_obj_idx")
+                if st.button("✨ Find Visually Similar Catalog Products", use_container_width=True, key="btn_siglip_crop_search"):
+                    chosen_obj = items[sel_obj_idx]
+                    bx, by, bw, bh = chosen_obj.get("box", (0, 0, 100, 100))
+                    with Image.open(current_img) as src_pil:
+                        crop_box = (
+                            max(0, int(bx)),
+                            max(0, int(by)),
+                            min(src_pil.width, int(bx + bw)),
+                            min(src_pil.height, int(by + bh)),
+                        )
+                        crop_img = src_pil.crop(crop_box) if (crop_box[2] > crop_box[0] and crop_box[3] > crop_box[1]) else src_pil.copy()
+                    mapped_cat = map_yolo_label_to_category(chosen_obj.get("label", ""))
+                    with st.spinner("Running SigLIP visual similarity search..."):
+                        try:
+                            vis_hits = cat_mgr.search(crop_image=crop_img, category=mapped_cat, top_k=3)
+                            if not vis_hits:
+                                vis_hits = cat_mgr.search(crop_image=crop_img, category=None, top_k=3)
+                            st.session_state["siglip_crop_results"] = vis_hits
+                        except Exception as sig_err:
+                            st.error(f"Visual search error: {sig_err}")
+                vis_results = st.session_state.get("siglip_crop_results")
+                if vis_results:
+                    v_cols = st.columns(len(vis_results))
+                    for v_i, v_prod in enumerate(vis_results):
+                        with v_cols[v_i]:
+                            st.caption(f"Match Similarity: `{v_prod.get('similarity', 0.0):.2f}`")
+                            render_catalog_card(v_prod, mgr=cat_mgr, show_alternatives=True, key_prefix=f"vis_{v_i}")
+
+        with p3_tab_browse:
+            f_col1, f_col2 = st.columns(2)
+            all_cats = ["All"] + sorted({str(p.get("category", "")).lower() for p in cat_records if p.get("category")})
+            all_tiers = ["All", "budget", "mid", "luxury"]
+            sel_cat = f_col1.selectbox("Filter Category:", all_cats, key="cat_filter_category")
+            sel_tier = f_col2.selectbox("Filter Budget Tier:", all_tiers, key="cat_filter_tier")
+
+            filtered = [
+                p for p in cat_records
+                if (sel_cat == "All" or str(p.get("category", "")).lower() == sel_cat)
+                and (sel_tier == "All" or str(p.get("tier", "")).lower() == sel_tier)
+            ]
+            if not filtered:
+                st.info("No products match those filters.")
+            else:
+                for row_start in range(0, len(filtered), 3):
+                    row_items = filtered[row_start:row_start + 3]
+                    grid_cols = st.columns(3)
+                    for c_i, prod in enumerate(row_items):
+                        with grid_cols[c_i]:
+                            render_catalog_card(prod, mgr=cat_mgr, show_alternatives=True, key_prefix=f"grid_{row_start + c_i}")
+
+    render_save_portfolio_box("sourcing", current_img)
 
 # =====================================================================
 

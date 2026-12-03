@@ -70,17 +70,20 @@ def hash_password(password: str) -> str:
 def create_demo_accounts(cursor, conn):
     """Pre-populates quick demo accounts for examiners/guides."""
     demo_users = [
-        ("architect_demo", "architect@aiglaze.com", "demo123", "Ar. Sanjana Hoskote", "Professional Architect", "Bangalore"),
+        ("architect_demo", "architect@aiglaze.com", "demo123", "Ar. K M Sanjana", "Professional Architect", "Bangalore"),
         ("homeowner_demo", "homeowner@aiglaze.com", "demo123", "Rahul Sharma", "Homeowner", "Bangalore")
     ]
     for username, email, pwd, name, role, city in demo_users:
-        cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
-        if not cursor.fetchone():
+        cursor.execute("SELECT id, full_name FROM users WHERE username = ?", (username,))
+        row = cursor.fetchone()
+        if not row:
             pwd_hash = hash_password(pwd)
             cursor.execute('''
                 INSERT INTO users (username, email, password_hash, full_name, role, city)
                 VALUES (?, ?, ?, ?, ?, ?)
             ''', (username, email, pwd_hash, name, role, city))
+        elif username == "architect_demo" and row["full_name"] == "Ar. Sanjana Hoskote":
+            cursor.execute("UPDATE users SET full_name = ? WHERE id = ?", (name, row["id"]))
     conn.commit()
 
 def register_user(username, email, password, full_name, role="Homeowner", city="Bangalore"):
